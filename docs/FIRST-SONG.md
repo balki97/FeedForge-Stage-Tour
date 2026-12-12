@@ -14,7 +14,7 @@ Switch instruments or difficulties to chart the next part. Choose **Save project
 
 ## Play it in Stage Tour
 
-On your Windows game PC, choose **Add to game** in FeedForge. For first-time setup, close Stage Tour, choose the folder containing the game executable if asked, and approve the playback plugin. FeedForge finishes installing the song in the same step. Launch Stage Tour and find the title in the music library.
+On your Windows game PC, choose **Add to game** in FeedForge. For first-time setup, close Stage Tour, choose the folder containing the game executable if asked, and approve the playback plugin. FeedForge finishes installing the song in the same step. Choose **Game tools → Launch Stage Tour**, then find the title in Quick Play.
 
 If you chart on Mac or Linux, the simplest handoff is **Export → Community ZIP**. Send that ZIP to your Windows PC, open it in FeedForge, and click **Add to game**. If playback is already set up there, you can also choose **Export → Playable game folder** and copy that entire folder into the game’s `FeedForge/Songs` directory.
 
@@ -26,10 +26,10 @@ For several songs at once, open **Batch convert**, select **Stage Tour songs** a
 
 Open **Quick Play** in Stage Tour. With the custom genre enabled, filter by **Custom Songs** to find your charts. You can install another song during a performance. The library picks it up after you return to the menu.
 
-Press **F9** in Stage Tour to open the FeedForge menu. Choose **Instrument mix** to adjust individual stems during play. From the main menu, choose **Gameplay controls** to rebind or test your buttons. In the desktop app, **Game tools** also lets you choose library, playback and lyric settings.
+Press **F9** in Stage Tour to open the FeedForge menu. Choose **Instrument mix** to adjust individual stems during play. From the main menu, choose **Gameplay controls** to rebind or test your buttons. Choose your layout and instrument, select the row for the action, then choose **Change** and press the new input. **Test buttons and chords** shows what the game receives. In the desktop app, **Game tools** also lets you choose library, playback and lyric settings.
 
 ![Appearance settings in Game tools, including lyric size, position and color](images/game-tools.png)
 
 ## Share your chart
 
-Choose **Export → Community ZIP**. Reopen the ZIP, check the audio and chart, and share a download link to that single file. The recipient can open it directly in FeedForge. [Sharing instructions](../README.md#create-or-share-a-chart)
+Choose **Export → Community ZIP**. Reopen the ZIP, check the audio and chart, and share a download link to that single file. The recipient can open it directly in FeedForge.

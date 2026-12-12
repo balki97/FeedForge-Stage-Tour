@@ -10,10 +10,14 @@ namespace FeedForge.StageTour;
 // expose the managed lyric strings reliably on all supported Unity builds.
 internal static class VocalCues
 {
-    private static readonly Dictionary<IntPtr, List<(long Time, string Text)>> charts = new();
+    private static readonly Dictionary<IntPtr, (List<(long Time, string Text)> Words, LyricTrack Track)> charts = new();
     internal static List<(long Time, string Text)> Get(Chart chart)
     {
-        lock (charts) return charts.TryGetValue(chart.Pointer, out var list) ? list : new();
+        lock (charts) return charts.TryGetValue(chart.Pointer, out var item) ? item.Words : new();
+    }
+    internal static LyricTrack Track(Chart chart)
+    {
+        lock (charts) return charts.TryGetValue(chart.Pointer, out var item) ? item.Track : null;
     }
     private static int Offset(ReadOnlySpan<byte> bytes, out int length)
     {
@@ -31,7 +35,7 @@ internal static class VocalCues
         }
         return -1;
     }
-    internal static void Parse(byte[] block, List<(long Time, string Text)> words, int shift)
+    internal static void Parse(byte[] block, List<(long Time, string Text)> words, int shift, List<(long Start, long End)> phrases = null)
     {
         using var stream = new MemoryStream(block);
         using var r = new BinaryReader(stream);
@@ -39,10 +43,16 @@ internal static class VocalCues
         int Count() { int count = r.ReadInt32(); return count >= 0 && count <= 250000 && count <= stream.Length - stream.Position ? count : throw new InvalidDataException(); }
         for (int section = 0; section < 7; section++)
         {
+            long start = 0;
             for (int count = Count(); count > 0; count--)
             {
-                Number();
-                if (section == 0 || section == 1) { Number(); r.ReadByte(); }
+                start += Number();
+                if (section == 0 || section == 1)
+                {
+                    int duration = Number(); r.ReadByte();
+                    if (section == 0) phrases?.Add((start, start + duration));
+                    start += duration;
+                }
                 else if (section == 2 || section == 4 || section == 5) Number();
                 else if (section == 6) throw new InvalidDataException("Unknown vocal section.");
             }
@@ -76,8 +86,10 @@ internal static class VocalCues
         var bytes = new ReadOnlySpan<byte>(data.Ptr, (int)data.Length);
         int offset = Offset(bytes, out int size);
         var result = new List<(long, string)>();
-        if (offset >= 0 && size > 0 && size <= 8 * 1024 * 1024) Parse(bytes.Slice(offset, size).ToArray(), result, 0);
-        lock (charts) { if (charts.Count >= 8) charts.Clear(); charts[chart.Pointer] = result; }
+        var phrases = new List<(long Start, long End)>();
+        if (offset >= 0 && size > 0 && size <= 8 * 1024 * 1024) Parse(bytes.Slice(offset, size).ToArray(), result, 0, phrases);
+        var track = new LyricTrack(result, phrases);
+        lock (charts) { if (charts.Count >= 8) charts.Clear(); charts[chart.Pointer] = (result, track); }
     }
 }
 [HarmonyPatch(typeof(Chart), nameof(Chart.LoadCompiled))]

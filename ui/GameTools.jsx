@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react'
-import { AudioLines, FolderOpen, Gamepad2, Library, Palette, Volume2 } from 'lucide-react'
+import { AudioLines, FolderOpen, Gamepad2, Layout, Library, Monitor, Palette, Play, Volume2 } from 'lucide-react'
 import InstrumentMixer from './InstrumentMixer.jsx'
 import { gameOptions } from '../core/game-options.mjs'
 
 const studio = window.studio
-const groups = { Playback: Volume2, 'Instrument mix': AudioLines, Library, Appearance: Palette }
+const groups = { Playback: Volume2, 'Instrument mix': AudioLines, Library, Appearance: Palette, Display: Monitor, 'Tour HUD': Layout }
 
-export default function GameTools({ lock }) {
+export default function GameTools({ lock, onUpdates }) {
   const [state, setState] = useState(null)
   const [edits, setEdits] = useState({})
   const [group, setGroup] = useState('Playback')
@@ -74,6 +74,10 @@ export default function GameTools({ lock }) {
         </strong>
         {loader && <small className="toolsPath">{loader.root}</small>}
         <div className="toolsActions">
+          {loader && <button className="primary launchGame" disabled={busy || changed || mixSaving}
+            onClick={() => action(async () => { await studio.launchGame(loader.root); setStatus('Stage Tour launched.') })}>
+            <Play /> Launch Stage Tour
+          </button>}
           <button
             className="outline"
             disabled={busy || changed || mixSaving}
@@ -86,6 +90,9 @@ export default function GameTools({ lock }) {
           >
             <FolderOpen /> Choose game folder
           </button>
+          {loader && <button disabled={busy || changed || mixSaving}
+            onClick={() => action(() => studio.revealDestination('game'))}>Open songs folder</button>}
+          <button disabled={busy || changed || mixSaving} onClick={onUpdates}>Check for updates</button>
           {loader && !loader.installed && (
             <button
               className="primary"
@@ -150,6 +157,10 @@ export default function GameTools({ lock }) {
                             checked={value}
                             onChange={(e) => change(field.key, e.target.checked)}
                           />
+                        ) : field.choices ? (
+                          <select data-option={field.key} value={value} onChange={(e) => change(field.key, Number(e.target.value))}>
+                            {field.choices.map((name, i) => <option key={name} value={i}>{name}</option>)}
+                          </select>
                         ) : typeof field.default === 'number' ? (
                           <input
                             data-option={field.key}

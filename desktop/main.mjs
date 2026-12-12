@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import path from 'node:path'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { promisify } from 'node:util'
 import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -253,6 +254,20 @@ async function gameTools() {
   if (!loader) return { loader: null }
   const { file, exists, values } = await readGameOptions(loader.root)
   return { loader, file, exists, values }
+}
+async function launchGame(expectedRoot) {
+  const target = await gameDestination()
+  if (!target || target.root !== expectedRoot) throw Error('Select your Stage Tour installation first.')
+  await requireClosedGame(target.root, 'Stage Tour is already running.')
+  for (const name of ['StageTour.exe', 'ProjectRebirth.exe']) {
+    const file = path.join(target.root, name)
+    if (!(await fs.stat(file).catch(() => null))?.isFile()) continue
+    const child = spawn(file, [], { cwd: target.root, detached: true, stdio: 'ignore' })
+    await once(child, 'spawn')
+    child.unref()
+    return
+  }
+  throw Error('The game executable is missing from this installation.')
 }
 async function writeGameTools(root, changes, expected) {
   const { loader } = await locations()
@@ -710,6 +725,7 @@ app
       installGameSupport,
       removeGameSupport,
       gameTools,
+      launchGame,
       writeGameTools,
       instrumentMix,
       showGameConfig,

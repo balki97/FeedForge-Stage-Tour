@@ -40,7 +40,7 @@ internal static class BindingCheck
         next = Time.realtimeSinceStartup + 2;
         if (GameplayBindings.Default == null) return;
         finished = true;
-        InputDevice keyboard = null, gamepad = null;
+        InputDevice keyboard = null, gamepad = null, mouse = null, midi = null;
         var focusPolicy = InputSystem.settings.backgroundBehavior;
         try
         {
@@ -59,6 +59,12 @@ internal static class BindingCheck
             var menu = original.FindAction("Menu/Green",true);
             var nav = menu.bindings[0].effectivePath;
             File.WriteAllText(Report,"FeedForge gameplay binding checks" + Environment.NewLine);
+            var captions = new LyricTrack(new() { (100,"Sun-"), (200,"rise#"), (300,"again"), (3_000_000,"Hello") },
+                new() { (100,4_000_000) });
+            Require(captions.At(200) == new Caption("Sunrise again",7) && captions.At(100) == new Caption("Sunrise again",3),
+                "Stable caption and syllable highlights when seeking backwards");
+            Require(captions.At(2_000_000).Text == null && captions.At(3_000_000) == new Caption("Hello",5)
+                && captions.At(4_000_000).Text == null,"Hide captions during rests and at phrase end");
             if (GameplayBindings.Current(key) == "<Keyboard>/f8")
                 Require(Effective(original,key) == "<Keyboard>/f8" && Effective(original,button) == "<Gamepad>/buttonSouth","Previously saved bindings applied at game startup");
             Require(GameplayBindings.Change(key,"<Keyboard>/f8") == null && Effective(original,key) == "<Keyboard>/f8","Keyboard four-lane override");
@@ -82,6 +88,13 @@ internal static class BindingCheck
                 ReportAction(action, keyboard, keyboard.Cast<Keyboard>().f8Key.isPressed);
                 Require(action.IsPressed() && action.activeControl?.device.deviceId == keyboard.deviceId,"Software keyboard press activates remapped lane");
                 Require(ControlsMenu.Pressed("<Keyboard>") == "<Keyboard>/f8","Binding screen captures keyboard key");
+                mouse = InputSystem.AddDevice("Mouse","FeedForgeTestMouse",null);
+                InputSystem.EnableDevice(mouse);
+                Require(GameplayBindings.Change(key,"<Mouse>/backButton") == null,"Assign a mouse button to a keyboard layout");
+                Press(mouse,mouse.Cast<Mouse>().backButton);
+                ReportAction(action, mouse, mouse.Cast<Mouse>().backButton.isPressed);
+                Require(action.IsPressed() && action.activeControl?.device.deviceId == mouse.deviceId,"Mouse button activates the player's lane");
+                Require(GameplayBindings.Change(key,"<Keyboard>/f8") == null,"Restore keyboard-only device filter");
                 action.Disable();
                 action = player.Asset.FindAction(button.Map + "/" + button.Action,true);
                 player.SetDevice(gamepad); player.SetScheme("Gamepad.Controller.Default"); action.Enable();
@@ -100,6 +113,20 @@ internal static class BindingCheck
                 ControlsMenu.Close();
                 overlay.Begin(false,"",26,0,12,"");
                 action.Disable();
+                const string kit = "MidiDevice.1-Drumkit.Default";
+                var red = Slot("FourLaneDrums","RedPad",kit);
+                midi = InputSystem.AddDevice("MidiDevice","FeedForgeTestMidi",null);
+                InputSystem.EnableDevice(midi);
+                player.SetDevice(midi); player.SetScheme("MidiDevice.Drumkit.Default");
+                var drum = player.Asset.FindAction("FourLaneDrums/RedPad",true);
+                const string midiPath = "<MidiDevice>/note105";
+                Require(GameplayBindings.Change(red,midiPath) == null,"Assign MIDI note to red pad");
+                drum.Enable();
+                var note = midi.TryGetChildControl("note105").Cast<UnityEngine.InputSystem.Controls.ButtonControl>();
+                Press(midi,note);
+                Require(drum.IsPressed() && ControlsMenu.Pressed("<MidiDevice>") == midiPath,"Capture MIDI note and activate red pad");
+                Require(GameplayBindings.Change(red,red.Original) == null,"Restore MIDI mapping");
+                drum.Disable();
             }
             finally { player.Dispose(); }
             Require(GameplayBindings.Change(strum,strum.Original) == null && Effective(original,strum) == strum.Original,"Restore strum");
@@ -114,6 +141,8 @@ internal static class BindingCheck
             InputSystem.settings.backgroundBehavior = focusPolicy;
             if (gamepad != null) InputSystem.RemoveDevice(gamepad);
             if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+            if (mouse != null) InputSystem.RemoveDevice(mouse);
+            if (midi != null) InputSystem.RemoveDevice(midi);
         }
     }
 }

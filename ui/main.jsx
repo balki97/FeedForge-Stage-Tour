@@ -613,7 +613,7 @@ function App() {
       </div>
       {modal && (
         <Modal name={messages[modal]} close={close} locked={batchLock}>
-          {modal === 'gameTools' && <GameTools lock={setBatchLock} />}
+          {modal === 'gameTools' && <GameTools lock={setBatchLock} onUpdates={() => checkUpdates(true)} />}
           {modal === 'batch' && <Batch lock={setBatchLock} />}
           {modal === 'updates' && (
             <>

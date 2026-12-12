@@ -1173,10 +1173,12 @@ header button.gameToolsButton, header button.gameInstallButton { width: auto !im
 .toolsPath { display: block; margin: 6px 0; overflow-wrap: anywhere; }
 .toolsActions, .toolsGroups { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .toolsActions .primary { margin-left: auto; }
+.toolsInstall .toolsActions { justify-content: flex-start; }
+.toolsInstall .toolsActions .primary { margin-left: 0; }
 .gameTools .inGameShortcut { display: block; color: var(--secondary); line-height: 1.7; margin: 12px 0; }
 .inGameShortcut svg { vertical-align: middle; color: var(--accent); margin-right: 4px; }
 .inGameShortcut kbd { color: var(--text); border: 1px solid var(--edge); border-radius: 4px; padding: 1px 5px; }
-.toolsGroups { background: var(--inset); border: 1px solid var(--line); border-radius: 9px; gap: 2px; padding: 3px; margin: 12px 0 8px; }
+.toolsGroups { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); background: var(--inset); border: 1px solid var(--line); border-radius: 9px; gap: 2px; padding: 3px; margin: 12px 0 8px; }
 .toolsGroups button { flex: 1 1 auto; gap: 5px; padding: 0 7px; color: var(--muted); }
 .toolsGroups button[aria-pressed='true'] { color: var(--accent); background: var(--selected); }
 .gameTools fieldset { border: 0; padding: 0; margin: 0; }

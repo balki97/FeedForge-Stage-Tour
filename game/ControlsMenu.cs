@@ -5,7 +5,7 @@ namespace FeedForge.StageTour;
 
 internal static class ControlsMenu
 {
-    private enum View { Closed, Layouts, Maps, Bindings, Edit, Listen, Monitor }
+    private enum View { Closed, Layouts, Maps, Bindings, Edit, Listen, Monitor, Calibration }
     private static View view;
     private static string group, map, message;
     private static BindingSlot slot;
@@ -28,7 +28,7 @@ internal static class ControlsMenu
     internal static void Back(Overlay overlay)
     {
         Go(view switch { View.Monitor => View.Bindings, View.Listen => View.Edit, View.Edit => View.Bindings, View.Bindings => View.Maps,
-            View.Maps => View.Layouts, _ => View.Closed },overlay);
+            View.Maps or View.Calibration => View.Layouts, _ => View.Closed },overlay);
     }
     private static string Label(string path)
     {
@@ -41,7 +41,11 @@ internal static class ControlsMenu
             "leftShoulder" => "LB / L1", "rightShoulder" => "RB / R1",
             "leftTrigger" => "LT / L2", "rightTrigger" => "RT / R2",
             "leftStickPress" => "Left stick click", "rightStickPress" => "Right stick click",
-            _ => control
+            "leftShift" => "Left Shift", "rightShift" => "Right Shift",
+            "leftCtrl" => "Left Ctrl", "rightCtrl" => "Right Ctrl",
+            "leftButton" => "Mouse 1", "rightButton" => "Mouse 2", "middleButton" => "Mouse 3",
+            "backButton" => "Mouse 4", "forwardButton" => "Mouse 5",
+            _ => control.Length > 0 ? char.ToUpperInvariant(control[0]) + control[1..] : "Unassigned"
         };
     }
     internal static void StartMonitor(BindingSlot[] rows, Overlay overlay)
@@ -53,11 +57,12 @@ internal static class ControlsMenu
     }
     private static void Monitor(Overlay overlay)
     {
-        InputDevice device = group.StartsWith("Keyboard") ? Keyboard.current : Gamepad.current;
+        InputDevice device = group.StartsWith("MidiDevice") ? MidiDevices().FirstOrDefault() :
+            group.StartsWith("Keyboard") ? Keyboard.current : Gamepad.current;
         if (device == null)
         {
             monitoredDevice = -1;
-            overlay.Line("Waiting for a " + (group.StartsWith("Keyboard") ? "keyboard" : "gamepad"));
+            overlay.Line("Waiting for " + GameplayBindings.Groups[group]);
         }
         else
         {
@@ -66,7 +71,8 @@ internal static class ControlsMenu
                 monitorButtons = monitorSlots.Select(slot =>
                 {
                     string path = GameplayBindings.Current(slot);
-                    var control = path.Length == 0 ? null : device.TryGetChildControl(path[(path.IndexOf('/') + 1)..]);
+                    var source = path.StartsWith("<Mouse>/") ? Mouse.current : device;
+                    var control = path.Length == 0 ? null : source?.TryGetChildControl(path[(path.IndexOf('/') + 1)..]);
                     return (slot.Action, control?.TryCast<ButtonControl>());
                 }).Where(item => item.Item2 != null).ToArray();
                 monitoredDevice = device.deviceId;
@@ -88,8 +94,22 @@ internal static class ControlsMenu
         if (overlay.Option("Back · Esc or Start + Select", false) ||
             (Gamepad.current?.startButton.isPressed == true && Gamepad.current.selectButton.isPressed)) Back(overlay);
     }
+    private static IEnumerable<InputDevice> MidiDevices()
+    {
+        var devices = InputSystem.devices;
+        for (int i = 0; i < devices.Count; i++)
+            if (devices[i].TryGetChildControl("note060") != null) yield return devices[i];
+    }
     internal static string Pressed(string device)
     {
+        if (device == "<MidiDevice>")
+        {
+            foreach (var kit in MidiDevices())
+                foreach (var control in kit.allControls)
+                    if (control.name.StartsWith("note") && control.TryCast<ButtonControl>()?.wasPressedThisFrame == true)
+                        return "<MidiDevice>/" + control.name;
+            return null;
+        }
         if (device == "<Keyboard>")
         {
             var keyboard = Keyboard.current;
@@ -97,6 +117,11 @@ internal static class ControlsMenu
             var keys = keyboard.allKeys;
             for (int i = 0; i < keys.Count; i++)
                 if (keys[i].wasPressedThisFrame) return "<Keyboard>/" + keys[i].name;
+            if (Mouse.current is Mouse mouse)
+            {
+                foreach (var button in new[] { mouse.leftButton, mouse.rightButton, mouse.middleButton, mouse.backButton, mouse.forwardButton })
+                    if (button.wasPressedThisFrame) return "<Mouse>/" + button.name;
+            }
         }
         else if (Gamepad.current is Gamepad pad)
         {
@@ -121,6 +146,7 @@ internal static class ControlsMenu
     internal static string Status => message?.Length > 0 ? message : view switch
     {
         View.Layouts => "Choose the layout selected for your player in Stage Tour.",
+        View.Calibration => "Adjust a saved device offset in 5 ms steps.",
         View.Maps => GameplayBindings.Groups[group],
         View.Bindings or View.Edit or View.Listen or View.Monitor => GameplayBindings.Groups[group] + " · " + GameplayBindings.Maps[map],
         _ => ""
@@ -136,6 +162,25 @@ internal static class ControlsMenu
                     if (all.Any(s => s.Group == pair.Key) && Button(pair.Value))
                     { group = pair.Key; Go(View.Maps,overlay); return; }
                 if (all.Count == 0) message = "Waiting for the game input system.";
+                if (Button("Controller calibration")) { page = 0; Go(View.Calibration,overlay); return; }
+                break;
+            case View.Calibration:
+                var players = RebirthClient.Common.GlobalVariables.Players;
+                var offsets = players?.MainProfile?.InputCalibration;
+                if (offsets == null || offsets.Count == 0)
+                    overlay.Line("Calibrate a device in Stage Tour Settings first.");
+                else
+                {
+                    var keys = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(offsets.Count);
+                    offsets.Keys.Cast<Il2CppSystem.Collections.Generic.ICollection<string>>().CopyTo(keys, 0);
+                    foreach (var key in keys.OrderBy(k => k, StringComparer.Ordinal).Skip(page * PageSize).Take(PageSize))
+                    {
+                        int delta = overlay.Level(key, offsets[key], " ms");
+                        if (delta != 0) { offsets[key] = Math.Clamp(offsets[key] + delta, -300, 300); players.Save(); }
+                    }
+                    if (page > 0 && Button("Previous page")) { page--; overlay.ResetSelection(); return; }
+                    if ((page + 1) * PageSize < offsets.Count && Button("Next page")) { page++; overlay.ResetSelection(); return; }
+                }
                 break;
             case View.Maps:
                 foreach (var pair in GameplayBindings.Maps)
@@ -149,8 +194,15 @@ internal static class ControlsMenu
                     StartMonitor(rows.ToArray(),overlay); return;
                 }
                 foreach (var item in rows.Skip(page * PageSize).Take(PageSize))
-                    if (Button(item.Action + "  ·  " + Label(GameplayBindings.Current(item))))
+                {
+                    if (overlay.Option(item.Label, true, Label(GameplayBindings.Current(item)), item.Action switch
+                    {
+                        "Green" or "GreenPad" or "Lane1" => "#60C797", "Red" or "RedPad" or "Lane2" => "#F47775",
+                        "Yellow" or "YellowPad" or "Lane3" => "#F2CB68", "Blue" or "BluePad" or "Lane4" => "#72ABF4",
+                        "Orange" or "Kick" or "Lane5" => "#EE9A62", _ => ""
+                    }))
                     { slot = item; Go(View.Edit,overlay); return; }
+                }
                 if (page > 0 && Button("Previous page")) { page--; overlay.ResetSelection(); return; }
                 if ((page + 1) * PageSize < rows.Count && Button("Next page")) { page++; overlay.ResetSelection(); return; }
                 break;
@@ -165,7 +217,8 @@ internal static class ControlsMenu
             case View.Listen:
                 string path = Pressed(slot.Device);
                 if (path != null) { Assign(path,overlay); return; }
-                if (overlay.Option(slot.Device == "<Keyboard>" ? "Press a keyboard key · Esc to cancel" : "Press a gamepad button · Esc to cancel", false))
+                if (overlay.Option(slot.Device == "<MidiDevice>" ? "Play a MIDI note · Esc to cancel" :
+                    slot.Device == "<Keyboard>" ? "Press a key or mouse button · Esc to cancel" : "Press a gamepad button · Esc to cancel", false))
                     Back(overlay);
                 return;
         }

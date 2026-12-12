@@ -51,11 +51,12 @@ test('saving merges unrelated edits and preserves binding data, comments and rep
 })
 
 test('each desktop setting names a real game option and shares its default', async () => {
-  const source = await fs.readFile(new URL('../game/Session.cs', import.meta.url), 'utf8')
+  const sources = await Promise.all(['Session', 'SoloSettings'].map(name =>
+    fs.readFile(new URL('../game/' + name + '.cs', import.meta.url), 'utf8')))
+  const declarations = new Set(sources.join('\n').matchAll(/(?:\.Bind|\bNumber)\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*("[^"]*"|-?\d+|true|false)\s*,/g)
+    .map(([, section, key, value]) => JSON.stringify([section, key, JSON.parse(value)])))
   for (const field of gameOptions) {
-    const declaration =
-      'c.Bind(' + [field.section, field.key, field.default].map((v) => JSON.stringify(v)).join(', ')
-    assert.ok(source.includes(declaration + ','), field.key)
+    assert.ok(declarations.has(JSON.stringify([field.section, field.key, field.default])), field.key)
   }
 })
 

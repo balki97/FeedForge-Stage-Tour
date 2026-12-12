@@ -1,54 +1,53 @@
-# FeedForge Stage Tour
+<p align="center"><img src="desktop/icon.png" width="96" alt="FeedForge emblem"></p>
+<h1 align="center">FeedForge Stage Tour</h1>
+<p align="center">Chart your own music, bring existing songs into Stage Tour, and set up your instruments for play.</p>
+<p align="center">
+  <a href="https://github.com/balki97/FeedForge-Stage-Tour/releases/latest"><strong>Download FeedForge</strong></a> ·
+  <a href="docs/FIRST-SONG.md">Player guide</a> ·
+  <a href="https://feedforge.org/stage-tour">Song library</a> ·
+  <a href="https://discord.gg/9cUe6cacQN">Discord</a>
+</p>
 
-Create charts for Stage Tour, edit each instrument and difficulty, or add a downloaded song to your game.
+## Play your first song
 
-## Download the app
+1. Download a song ZIP. In FeedForge, choose **Open** and select the ZIP.
+2. Click **Add to game**. The first time, close Stage Tour, select its installation folder and approve playback setup. Your songs go in `FeedForge/Songs` inside that folder.
+3. Open **Game tools → Launch Stage Tour**, then select the song in **Quick Play**. You can close the editor while you play.
 
-| Computer | Download version 1.0.0 |
-| --- | --- |
-| Windows x64 | [Windows installer](https://github.com/balki97/FeedForge-Stage-Tour/releases/download/v1.0.0/FeedForge-Stage-Tour-Setup-1.0.0.exe) · [Portable app](https://github.com/balki97/FeedForge-Stage-Tour/releases/download/v1.0.0/FeedForge-Stage-Tour-1.0.0-windows-x64.zip) |
-| Mac | [Apple silicon](https://github.com/balki97/FeedForge-Stage-Tour/releases/download/v1.0.0/FeedForge-Stage-Tour-1.0.0-mac-arm64.dmg) · [Intel](https://github.com/balki97/FeedForge-Stage-Tour/releases/download/v1.0.0/FeedForge-Stage-Tour-1.0.0-mac-x64.dmg) |
-| Linux x64 | [AppImage](https://github.com/balki97/FeedForge-Stage-Tour/releases/download/v1.0.0/FeedForge-Stage-Tour-1.0.0-linux-x64.AppImage) |
+Already have a folder of charts? Choose **Batch convert → Stage Tour songs** to review the destination and install them together. You can add songs while the game is running. Return to the song library after your performance to see them.
 
-## Play a downloaded song on Windows
+The editor runs on **Windows, macOS (Apple silicon and Intel), and Linux x64**. In-game tools run in the Windows version of Stage Tour. Mac and Linux users can export a **Community ZIP** and open it on their game PC. [Get the build for your computer](https://github.com/balki97/FeedForge-Stage-Tour/releases/latest)
 
-1. Download the **song ZIP** from its creator or the [FeedForge Stage Tour library](https://feedforge.org/stage-tour). Leave it zipped.
-2. Launch **FeedForge Stage Tour**, click **Open**, and select the song ZIP. Check the title and artist in the editor.
-3. Click **Add to game**. On first use, close Stage Tour, choose its installation folder if prompted, and approve playback setup. FeedForge installs the song under `FeedForge/Songs` inside the game folder.
-4. Launch **Stage Tour**, open the music library and select the song. You can close FeedForge once the song is installed.
+## Inside Stage Tour
 
-On Mac or Linux, you can edit and preview charts. To play one on your Windows game PC, choose **Export → Playable game folder** and transfer it. [Transfer instructions](docs/FIRST-SONG.md#play-it-in-stage-tour)
+Press **F9** for FeedForge. Open **Instrument mix** during a song to balance guitar, bass, drums and vocals when the recording has separate stems. **Library** controls song grouping, generated difficulties and Tour availability.
 
-![The FeedForge Stage Tour editor](docs/images/editor.png)
+![FeedForge's F9 menu in Stage Tour, showing the instrument mix, gameplay controls and library refresh](docs/images/f9-menu.webp)
 
-## What you can do
+### Set up an instrument
 
-### Chart and convert on Windows, Mac and Linux
+From the game's main menu, open **F9 → Gameplay controls**, choose your layout and instrument, then select the action to change. The lane colors follow the highway and the keycaps show the current assignment. Test a chord, change a single binding or restore its original input. Supported layouts include keyboard, mouse buttons on keyboard layouts, gamepad and MIDI drums.
 
-| Feature | In FeedForge |
-| --- | --- |
-| Chart each difficulty | Author Easy, Medium, Hard and Expert separately for lead guitar, rhythm, bass and drums. Copy a difficulty as a starting point and edit individual notes, chords, sustains, tapping, HOPOs and Stage Power phrases. |
-| Time a song | Set tempo changes, time signatures and chart delay. Tap the tempo, align the first beat, snap notes to the grid and mark song sections. Check a passage with the metronome, slower playback and section looping. |
-| Work with audio | Add a full recording or individual stems, solo or mute a part and adjust its monitoring level. Split a recording locally when the optional FeedForge stem tools are installed. |
-| Import existing charts | Open Clone Hero and YARG song folders, ZIPs, SNGs, MIDI, `.chart`, Guitar Pro 5 and FeedPak songs. Rocksmith PSARC import on Windows requires the FeedForge converter. A tablature-only import needs an aligned recording for game playback. |
-| Convert a folder | Use **Batch convert** with selected files or a whole folder. Choose the destination, see each result and skip songs already installed. |
-| Manage and share songs | Search the library, reopen projects, edit song details and cover art, and export a song folder, a playable Stage Tour folder or a community ZIP. The native preview export writes the compiled chart and song data alongside the audio. |
-| Update the app | Read release notes in the app and approve the download from GitHub. Windows starts the installer, Linux replaces the running AppImage and macOS opens the downloaded disk image. |
+![Five-fret guitar bindings in the game with five colored frets, keycaps and separate strum alternatives](docs/images/gameplay-controls.webp)
 
-### Play in Stage Tour on Windows
+### Tune playback and appearance
 
-| Feature | In the game or editor |
-| --- | --- |
-| Game library | Open the supported Windows installation in **Library** to read its songs, charts and audio. Save an editable copy. You can also pair a chart with a local recording. |
-| Install and revise songs | **Add to game** installs one song or updates your edited copy. With FeedForge playback installed, you can add songs while Stage Tour runs. Return to the Quick Play library after a performance, or use **F9 → Refresh song library**. |
-| Custom song playback | Play available guitar, groove, drum, arcade and vocal parts. Show authored difficulties or allow generated levels, group tracks under **Custom Songs**, and choose whether to include them in Tour. |
-| Live instrument mix | Adjust guitar, bass, drums and vocals from **F9 → Instrument mix** or the desktop **Game tools** mixer. Independent levels require separate stems in the song. |
-| Gameplay controls | Open **F9 → Gameplay controls** from the main menu. Rebind supported keyboard and gamepad layouts, test held buttons and chords, and restore bindings. |
-| Playback and appearance | Set song preview volume, toggle miss sounds, transpose custom vocals, and show timed lyrics when nobody is singing. Adjust lyric position, size and color, and the FeedForge menu heading color. |
-| Plugin setup | Install or remove FeedForge playback from **Game tools**. Existing BepInEx installations can keep their other plugins. Once installed, the in-game controls work with the editor closed. |
+- Follow a phrase while playing an instrument. Lyrics stay in place as the sung syllables light up. Adjust text size, color and position.
+- Set preview volume, miss sounds, instrument muting, whammy pitch and custom vocal transposition. Enable fret-only play for solo keyboard guitar or bass.
+- Adjust saved controller calibration offsets. Choose whether solo play pauses when the game loses focus or a controller disconnects.
+- Use the desktop **Game tools** panel for window mode, resolution, frame limit, and Tour goal and item appearance. Launch the game or open the installed songs folder from the same panel.
+- Install, update or remove the FeedForge playback plugin from the editor. It works alongside other plugins in an existing compatible BepInEx installation.
 
-## Create or share a chart
+## In the chart editor
 
-Choose **New**, enter the title and artist, and select **Add audio**. **Save project** keeps an editable copy. **Export → Community ZIP** packages one song with its chart, recordings and artwork. Upload the ZIP to your preferred file host and share its download link. Use recordings and artwork you have permission to distribute.
+![FeedForge editor with a five-lane chart, difficulty selector, audio controls and song timeline](docs/images/editor.png)
 
-[Illustrated charting guide](docs/FIRST-SONG.md) · [Latest release](https://github.com/balki97/FeedForge-Stage-Tour/releases/latest) · [FeedForge Hub](https://feedforge.org/) · [Discord](https://discord.gg/9cUe6cacQN) · [Ko-fi](https://ko-fi.com/feedforge)
+- **Author each part.** Chart lead guitar, rhythm, bass and drums on Easy, Medium, Hard and Expert. Edit single notes, chords, sustains, taps, HOPOs and Stage Power phrases.
+- **Get the timing right.** Tap the tempo, align the downbeat, add tempo and time-signature changes, snap to the grid and mark sections. Slow playback down or loop a passage with the metronome.
+- **Work with recordings.** Add a full mix or separate instrument stems. Solo, mute and balance the parts as you chart. Local stem splitting uses the optional FeedForge stem tools.
+- **Bring an existing chart.** Open Clone Hero or YARG folders, ZIPs, SNGs, MIDI, .chart, Guitar Pro 5 and FeedPak songs. Windows can also use the FeedForge converter for Rocksmith PSARC files. Tablature needs an aligned recording for playback.
+- **Explore and revise.** Browse songs, charts and audio in a supported Windows game installation. Save an editable copy, update your custom songs, or export a playable folder.
+- **Share a song.** Choose **Export → Community ZIP** to include its chart, recordings and artwork. Open the ZIP in FeedForge to check it before sharing. Use material you have permission to distribute.
+- **Update from the app.** Read the release notes and approve the download. Windows opens the installer, macOS opens the downloaded disk image and Linux updates the AppImage.
+
+[Illustrated player guide](docs/FIRST-SONG.md) · [FeedForge website](https://feedforge.org/) · [Support FeedForge on Ko-fi](https://ko-fi.com/feedforge)

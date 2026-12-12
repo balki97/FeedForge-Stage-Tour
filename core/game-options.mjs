@@ -1,5 +1,24 @@
 // Section and key names match the public options bound by the Stage Tour extension.
 export const gameOptions = [
+  { group: 'Display', section: 'Display', key: 'WindowMode', label: 'Window mode', default: 0, min: 0, max: 2, choices: ['Game default', 'Borderless fullscreen', 'Windowed'] },
+  { group: 'Display', section: 'Display', key: 'WindowWidth', label: 'Window width (px)', default: 1600, min: 640, max: 7680 },
+  { group: 'Display', section: 'Display', key: 'WindowHeight', label: 'Window height (px)', default: 900, min: 360, max: 4320 },
+  { group: 'Display', section: 'Display', key: 'FrameLimit', label: 'Frame rate limit (0 uses game default)', default: 0, min: 0, max: 500 },
+  ...[
+    ['PauseOnFocusLoss', 'Pause solo play when switching windows', false],
+    ['PauseOnDisconnect', 'Pause on controller disconnect', false],
+    ['WhammyPitch', 'Whammy pitch bend', true],
+    ['KeyboardTaps', 'Play solo keyboard guitar and bass with fret keys', false],
+    ['MuteTrackOnMiss', 'Mute the instrument on a missed note', true],
+  ].map(([key, label, initial]) => ({ group: 'Playback', section: 'Play', key, label, default: initial })),
+  ...[
+    ['TourIconSize', 'Tour item icon size (%)', 100, 25, 150],
+    ['TourIconOpacity', 'Tour item icon opacity (%)', 100, 0, 100],
+    ['TourGoalSize', 'Tour goal size (%)', 100, 25, 150],
+    ['TourGoalOpacity', 'Tour goal opacity (%)', 100, 0, 100],
+    ['TourGoalX', 'Tour goal horizontal offset (%)', 0, -40, 40],
+    ['TourGoalY', 'Tour goal vertical offset (%)', 0, -40, 40],
+  ].map(([key, label, initial, min, max]) => ({ group: 'Tour HUD', section: 'Appearance', key, label, default: initial, min, max })),
   ...['Guitar', 'Bass', 'Drums', 'Vocals'].map((name) => ({
     group: 'Instrument mix',
     section: 'Mix',

@@ -14,6 +14,7 @@ const channels = [
   'installGameSupport',
   'removeGameSupport',
   'gameTools',
+  'launchGame',
   'writeGameTools',
   'instrumentMix',
   'showGameConfig',

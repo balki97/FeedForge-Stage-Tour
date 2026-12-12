@@ -1,6 +1,7 @@
-# FeedForge Stage Tour 1.0.0
+# FeedForge Stage Tour 1.0.1
 
-- Create, time and edit multi-instrument charts on Windows, macOS and Linux.
-- Import existing songs individually or convert a folder in one batch.
-- Save an editable project or export a Community ZIP to share one chart with its recordings and artwork.
-- Install and update songs on a supported Windows game PC. The optional game extension adds instrument volume controls, keyboard and controller rebinding, and library settings through **F9**.
+- Press F9 for a redesigned in-game menu. Gameplay controls show colored instrument lanes, the assigned keys, and separate strum alternatives. Test chords and bind supported keyboard, mouse, gamepad and MIDI inputs.
+- Instrument lyrics now keep the phrase in place and highlight the sung syllables against a shaded background.
+- Launch Stage Tour and open its custom songs folder directly from Game tools. The desktop panel also offers window and frame-rate settings and Tour HUD controls.
+- Adjust calibration offsets, fret-only keyboard play, whammy pitch, miss muting and solo pause preferences.
+- Fix custom songs disappearing from Quick Play when the game tries to look up their IDs.

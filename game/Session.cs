@@ -47,12 +47,13 @@ public sealed class Session : MonoBehaviour
     private static Texture2D cover;
     private static string coverId;
     private static string status = "";
-    private static string lyric = "";
+    private static Caption lyric;
+    private static LyricTrack lyricTrack;
     private static IntPtr chartId;
-    private static readonly List<(long Time, string Text)> words = new();
     internal static void Configure(ConfigFile c)
     {
         GameplayBindings.Configure(c);
+        SoloSettings.Configure(c);
         var volume = new ConfigDescription("Gameplay stem level as a percentage of the original mix.", new AcceptableValueRange<int>(0, 100));
         InstrumentMix.Configure(
             c.Bind("Mix", "GuitarVolumePercent", 100, volume), c.Bind("Mix", "BassVolumePercent", 100, volume),
@@ -91,6 +92,7 @@ public sealed class Session : MonoBehaviour
     public void Update()
     {
         MixConnection.Update();
+        SoloSettings.ApplyDisplay();
         BindingCheck.Inspect();
         Catalog.Update();
         if (MenuKey.Value != Key.None && Keyboard.current?[MenuKey.Value]?.wasPressedThisFrame == true)
@@ -149,34 +151,21 @@ public sealed class Session : MonoBehaviour
     }
     internal static int LoadWords(RebirthCommon.Parsing.Chart chart)
     {
-        words.Clear();
-        words.AddRange(VocalCues.Get(chart));
-        return words.Count;
+        lyricTrack = VocalCues.Track(chart);
+        return VocalCues.Get(chart).Count;
     }
     internal static void UpdateWords(GameplayManager game)
     {
         Gameplay = game;
-        if (!Lyrics.Value || game.SingingPlayers > 0 || game.Chart == null) { lyric = ""; return; }
+        if (!Lyrics.Value || game.SingingPlayers > 0 || game.Chart == null) { lyric = default; return; }
         if (chartId != game.Chart.Pointer)
         {
-            words.Clear(); chartId = game.Chart.Pointer;
-            try
-            {
-                LoadWords(game.Chart);
-            }
-            catch (Exception e) { Plugin.Logger.LogWarning("Lyrics: " + e.Message); }
+            chartId = game.Chart.Pointer;
+            LoadWords(game.Chart);
         }
-        lyric = "";
-        var time = game.SongTime.Value;
-        int lo = 0, hi = words.Count;
-        while (lo < hi) { int m = (lo + hi) / 2; if (words[m].Time <= time) lo = m + 1; else hi = m; }
-        int i = lo - 1; if (i < 0 || time - words[i].Time > 1300000) return;
-        int left = i, right = i;
-        while (left > 0 && i - left < 4 && words[left].Time - words[left - 1].Time < 650000) left--;
-        while (right + 1 < words.Count && right - i < 4 && words[right + 1].Time - words[right].Time < 650000) right++;
-        lyric = string.Join(" ", words.GetRange(left, right - left + 1).Select(w => w.Text)).Replace("- ", "");
+        lyric = lyricTrack?.At(game.SongTime.Value) ?? default;
     }
-    internal static void EndGameplay() { Gameplay = null; chartId = IntPtr.Zero; lyric = ""; words.Clear(); }
+    internal static void EndGameplay() { Gameplay = null; chartId = IntPtr.Zero; lyric = default; lyricTrack = null; }
     internal static void DrawOverlay()
     {
         string detail = Plugin.Scanning && Progress.Value ? "Scanning local songs · " + Plugin.ScanCount : "";
@@ -189,15 +178,15 @@ public sealed class Session : MonoBehaviour
                 var text = string.Join("  ", partial); if (text.Length > 0) detail = "Authored levels · " + text;
             }
         }
-        if (overlay == null && !Menu && detail.Length == 0 && lyric.Length == 0) return;
+        if (overlay == null && !Menu && detail.Length == 0 && lyric.Text == null) return;
         overlay ??= new Overlay();
         if (Menu && Progress.Value) detail = !CustomLibrary.Value ? "Official songs only" : status.Length > 0 ? status : Plugin.Songs.Count + " songs indexed";
         if (Menu && ControlsMenu.Open) detail = ControlsMenu.Status;
         if (Menu && page == MenuPage.Mix) detail = "Instrument mix · Left / right or click a row’s left / right half to adjust";
-        overlay.Begin(Menu, lyric, Math.Clamp(LyricSize.Value, 14, 60), Math.Clamp(LyricSide.Value, -40, 40), Math.Clamp(LyricHeight.Value, 0, 85), detail);
+        overlay.Begin(Menu, lyric.Text ?? "", Math.Clamp(LyricSize.Value, 14, 60), Math.Clamp(LyricSide.Value, -40, 40), Math.Clamp(LyricHeight.Value, 0, 85), detail, lyric.Sung);
         if (!Menu) return;
         bool Button(string text) => overlay.Option(text);
-        void Toggle(string label, ConfigEntry<bool> value) { if (Button(label + "   " + (value.Value ? "On" : "Off"))) value.Value = !value.Value; }
+        void Toggle(string label, ConfigEntry<bool> value) { if (overlay.Option(label, true, value.Value ? "On" : "Off")) value.Value = !value.Value; }
         string title = ControlsMenu.Open ? "Gameplay controls" : page switch
         {
             MenuPage.Home => "FeedForge Stage Tour", MenuPage.Mix => "Instrument mix", _ => page.ToString()
@@ -248,6 +237,11 @@ public sealed class Session : MonoBehaviour
                         playing?.SetVolume(PreviewLevel.Value / 100f);
                     }
                     Toggle("Miss sounds", MissSounds);
+                    Toggle("Keyboard guitar · all taps", SoloSettings.KeyboardTaps);
+                    Toggle("Mute instrument on miss", SoloSettings.MissMute);
+                    Toggle("Whammy pitch bend", SoloSettings.Whammy);
+                    Toggle("Pause on focus loss", SoloSettings.PauseOnBlur);
+                    Toggle("Pause on controller disconnect", SoloSettings.PauseOnDisconnect);
                     break;
                 case MenuPage.Appearance:
                     Toggle("Show lyrics", Lyrics);
