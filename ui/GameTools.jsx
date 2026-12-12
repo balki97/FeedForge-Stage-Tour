@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { FolderOpen } from 'lucide-react'
+import { AudioLines, FolderOpen, Gamepad2, Library, Palette, Volume2 } from 'lucide-react'
 import InstrumentMixer from './InstrumentMixer.jsx'
 import { gameOptions } from '../core/game-options.mjs'
 
 const studio = window.studio
-const groups = [...new Set(gameOptions.map((field) => field.group))]
+const groups = { Playback: Volume2, 'Instrument mix': AudioLines, Library, Appearance: Palette }
 
 export default function GameTools({ lock }) {
   const [state, setState] = useState(null)
@@ -117,8 +117,9 @@ export default function GameTools({ lock }) {
       </div>
       {loader?.installed && (
         <form onSubmit={save}>
+          <p className="inGameShortcut"><Gamepad2 aria-hidden="true" /> In Stage Tour, press <kbd>F9</kbd> for the mixer and game options. Rebind controls from the main menu.</p>
           <div className="toolsGroups" role="group" aria-label="Game settings">
-            {groups.map((item) => (
+            {Object.entries(groups).map(([item, Icon]) => (
               <button
                 key={item}
                 type="button"
@@ -126,7 +127,7 @@ export default function GameTools({ lock }) {
                 aria-pressed={group === item}
                 onClick={() => setGroup(item)}
               >
-                {item}
+                <Icon aria-hidden="true" /> {item}
               </button>
             ))}
           </div>

@@ -56,7 +56,7 @@ internal sealed class Overlay
         canvas.scaleFactor = scale;
         float w = Screen.width / scale, h = Screen.height / scale;
         panel.gameObject.SetActive(open);
-        Place(panel.rectTransform, 18, 25, 385, 555); Place(heading.rectTransform, 14, 4, 355, 36);
+        Place(heading.rectTransform, 14, 4, 355, 36);
         Place(menu.rectTransform, 14, 45, 360, 505);
         lyrics.gameObject.SetActive(words.Length > 0);
         if (words.Length > 0) { Place(lyrics.rectTransform, w * x / 100f, h * y / 100f, w, 75); lyrics.fontSize = size; if (lyrics.text != words) lyrics.text = words; }
@@ -73,6 +73,7 @@ internal sealed class Overlay
         row = 0;
     }
     private readonly List<string> rows = new();
+    internal void Title(string title) { if (heading.text != title) heading.text = title; }
     internal Color LyricTint => lyrics.color;
     internal Color HeadingTint => heading.color;
     internal string MenuText => menu.text;
@@ -87,7 +88,7 @@ internal sealed class Overlay
     {
         if (row == 0) rows.Clear();
         int i = row++;
-        rows.Add((i == selected ? "›  " : "    ") + name);
+        rows.Add(i == selected ? "<color=#BCE7F7>›  " + name + "</color>" : "    " + name);
         if (confirmWithDevice && confirm && i == selected) return true;
         if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return false;
         var pt = Mouse.current.position.ReadValue();
@@ -106,6 +107,7 @@ internal sealed class Overlay
     }
     internal bool End()
     {
+        Place(panel.rectTransform, 18, 25, 385, 58 + row * 27);
         var text = "<line-height=27px>" + string.Join("\n", rows) + "</line-height>";
         menu.richText = true;
         if (menu.text != text) menu.text = text;

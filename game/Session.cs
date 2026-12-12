@@ -31,7 +31,13 @@ public sealed class Session : MonoBehaviour
     internal static bool Menu;
     internal static int MenuFrames;
     private static Overlay overlay;
-    private static bool mixMenu;
+    private enum MenuPage { Home, Mix, Library, Playback, Appearance }
+    private static MenuPage page;
+    private static void Show(MenuPage next)
+    {
+        page = next;
+        overlay?.ResetSelection();
+    }
     private static bool overlayReady = true;
     internal static MusicLibrary Library;
     internal static GameplayManager Gameplay;
@@ -89,12 +95,12 @@ public sealed class Session : MonoBehaviour
         Catalog.Update();
         if (MenuKey.Value != Key.None && Keyboard.current?[MenuKey.Value]?.wasPressedThisFrame == true)
         {
-            Menu = !Menu; mixMenu = false; ControlsMenu.Close(); overlay?.ResetSelection();
+            Menu = !Menu; Show(MenuPage.Home); ControlsMenu.Close();
         }
         else if (Menu && (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
                  (!ControlsMenu.Listening && Gamepad.current?.buttonEast.wasPressedThisFrame == true)))
         {
-            if (mixMenu) { mixMenu = false; overlay.ResetSelection(); }
+            if (page != MenuPage.Home) Show(MenuPage.Home);
             else if (ControlsMenu.Open) ControlsMenu.Back(overlay); else Menu = false;
         }
         if (overlayReady) { try { DrawOverlay(); } catch (Exception e) { overlayReady = false; Plugin.Logger.LogError("Overlay: " + e); } }
@@ -187,45 +193,71 @@ public sealed class Session : MonoBehaviour
         overlay ??= new Overlay();
         if (Menu && Progress.Value) detail = !CustomLibrary.Value ? "Official songs only" : status.Length > 0 ? status : Plugin.Songs.Count + " songs indexed";
         if (Menu && ControlsMenu.Open) detail = ControlsMenu.Status;
-        if (Menu && mixMenu) detail = "Instrument mix · Left / right or click a row’s left / right half to adjust";
+        if (Menu && page == MenuPage.Mix) detail = "Instrument mix · Left / right or click a row’s left / right half to adjust";
         overlay.Begin(Menu, lyric, Math.Clamp(LyricSize.Value, 14, 60), Math.Clamp(LyricSide.Value, -40, 40), Math.Clamp(LyricHeight.Value, 0, 85), detail);
         if (!Menu) return;
         bool Button(string text) => overlay.Option(text);
         void Toggle(string label, ConfigEntry<bool> value) { if (Button(label + "   " + (value.Value ? "On" : "Off"))) value.Value = !value.Value; }
-        if (ControlsMenu.Open) { ControlsMenu.Draw(overlay); overlay.End(); return; }
-        if (mixMenu)
+        string title = ControlsMenu.Open ? "Gameplay controls" : page switch
         {
-            for (int i = 0; i < InstrumentMix.Names.Length; i++)
+            MenuPage.Home => "FeedForge Stage Tour", MenuPage.Mix => "Instrument mix", _ => page.ToString()
+        };
+        overlay.Title(title);
+        if (ControlsMenu.Open) ControlsMenu.Draw(overlay);
+        else if (page == MenuPage.Home)
+        {
+            if (Button("Instrument mix")) Show(MenuPage.Mix);
+            else if (Gameplay == null && Button("Gameplay controls")) ControlsMenu.Start(overlay);
+            else if (Button("Library")) Show(MenuPage.Library);
+            else if (Button("Playback")) Show(MenuPage.Playback);
+            else if (Button("Appearance")) Show(MenuPage.Appearance);
+            else if (Gameplay == null && CustomLibrary.Value && Button("Refresh song library"))
             {
-                int value = InstrumentMix.Level(i);
-                int delta = overlay.Level(InstrumentMix.Names[i],value);
-                if (delta != 0) InstrumentMix.Set(i,value + delta);
+                try { Catalog.Refresh(); status = ""; } catch (Exception e) { status = e.Message; }
             }
-            if (Button("Back")) { mixMenu = false; overlay.ResetSelection(); }
-            overlay.End(); return;
+            else if (Button("Close · " + MenuKey.Value)) Menu = false;
         }
-        if (Button("Instrument mix")) { mixMenu = true; overlay.ResetSelection(); overlay.End(); return; }
-        if (Gameplay == null && Button("Gameplay controls")) { ControlsMenu.Start(overlay); overlay.End(); return; }
-        if (Gameplay == null && Button("Custom songs   " + (CustomLibrary.Value ? "On" : "Off")))
-            Catalog.SetEnabled(!CustomLibrary.Value);
-        if (Gameplay == null && CustomLibrary.Value && Button("Refresh song library"))
+        else
         {
-            try { Catalog.Refresh(); status = ""; } catch (Exception e) { status = e.Message; }
+            switch (page)
+            {
+                case MenuPage.Mix:
+                    for (int i = 0; i < InstrumentMix.Names.Length; i++)
+                    {
+                        int value = InstrumentMix.Level(i);
+                        int delta = overlay.Level(InstrumentMix.Names[i], value);
+                        if (delta != 0) InstrumentMix.Set(i, value + delta);
+                    }
+                    break;
+                case MenuPage.Library:
+                    if (Gameplay == null && Button("Custom songs   " + (CustomLibrary.Value ? "On" : "Off")))
+                        Catalog.SetEnabled(!CustomLibrary.Value);
+                    Toggle("Hide custom songs in Tour", HideTour);
+                    Toggle("Show authored difficulties", ShowDifficulties);
+                    Toggle("Fill missing levels on refresh", FillMissing);
+                    Toggle("Playable vocals on refresh", ImportVocals);
+                    Toggle("Custom Songs genre on refresh", ShowTag);
+                    Toggle("Show scan status", Progress);
+                    break;
+                case MenuPage.Playback:
+                    Toggle("Menu previews", Previews);
+                    if (!Previews.Value) StopPreview();
+                    if (Button("Preview volume · " + PreviewLevel.Value + "%"))
+                    {
+                        PreviewLevel.Value = PreviewLevel.Value >= 100 ? 0 : Math.Min(100, PreviewLevel.Value + 20);
+                        playing?.SetVolume(PreviewLevel.Value / 100f);
+                    }
+                    Toggle("Miss sounds", MissSounds);
+                    break;
+                case MenuPage.Appearance:
+                    Toggle("Show lyrics", Lyrics);
+                    if (Button("Lyric height · " + LyricHeight.Value + "%")) LyricHeight.Value = (LyricHeight.Value + 10) % 90;
+                    if (Button("Lyric horizontal offset · " + LyricSide.Value + "%")) LyricSide.Value = LyricSide.Value >= 40 ? -40 : LyricSide.Value + 10;
+                    if (Button("Lyric text size · " + LyricSize.Value)) LyricSize.Value = LyricSize.Value >= 42 ? 18 : LyricSize.Value + 4;
+                    break;
+            }
+            if (Button("Back")) Show(MenuPage.Home);
         }
-        Toggle("Menu previews", Previews); if (!Previews.Value) StopPreview();
-        if (Button("Preview volume · " + PreviewLevel.Value + "%"))
-        {
-            PreviewLevel.Value = PreviewLevel.Value >= 100 ? 0 : Math.Min(100, PreviewLevel.Value + 20);
-            playing?.SetVolume(PreviewLevel.Value / 100f);
-        }
-        Toggle("Miss sounds", MissSounds); Toggle("Show lyrics", Lyrics);
-        if (Button("Lyrics higher / lower · " + LyricHeight.Value + "%")) LyricHeight.Value = (LyricHeight.Value + 10) % 90;
-        if (Button("Lyric horizontal offset · " + LyricSide.Value + "%")) LyricSide.Value = LyricSide.Value >= 40 ? -40 : LyricSide.Value + 10;
-        if (Button("Lyric text size · " + LyricSize.Value)) LyricSize.Value = LyricSize.Value >= 42 ? 18 : LyricSize.Value + 4;
-        Toggle("Hide custom songs in Tour", HideTour); Toggle("Show authored difficulties", ShowDifficulties);
-        Toggle("Fill missing levels on refresh", FillMissing); Toggle("Playable vocals on refresh", ImportVocals);
-        Toggle("Custom Songs genre on refresh", ShowTag); Toggle("Show scan status", Progress);
-        if (Button("Close · " + MenuKey.Value)) Menu = false;
         if (overlay.End()) MenuFrames++;
     }
 }

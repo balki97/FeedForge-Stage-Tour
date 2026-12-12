@@ -224,9 +224,20 @@ internal static class Artwork
 [HarmonyPatch(typeof(SongListItem), nameof(SongListItem.Initialize))]
 internal static class LocalSelection
 {
-    static void Postfix(SongListItem __instance, SongEntry entry)
+    static bool Prefix(SongListItem __instance, MusicLibrary musicLibrary, SongEntry entry)
     {
-        if (Plugin.Custom(entry)) __instance.SetLocked(false);
+        if (!Plugin.Custom(entry)) return true;
+        var song = Plugin.Songs[entry.Id];
+        // Stock rows also look up a PAC-backed SongNode. Local media is loaded
+        // by the chart, audio and artwork handlers and has no such node.
+        __instance._musicLibrary = musicLibrary;
+        __instance._entry = entry;
+        __instance._song = null;
+        __instance._songNameText.text = song.Name;
+        __instance._artistNameText.text = song.Artist;
+        __instance.RefreshBestRun();
+        __instance.SetLocked(false);
+        return false;
     }
 }
 // Custom song IDs only exist on this PC. Keep their local plays out of the game's score service.

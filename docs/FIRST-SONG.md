@@ -20,6 +20,16 @@ If you chart on Mac or Linux, the simplest handoff is **Export → Community ZIP
 
 To revise an installed song, select it in FeedForge’s **Library** and choose **Open in editor**. Make your changes, choose **Add to game** and confirm **Update song**. Restart the song in Stage Tour to play the revision.
 
+## Find your songs and adjust playback
+
+For several songs at once, open **Batch convert**, select **Stage Tour songs** and check the destination shown. Choose the folder containing your downloads, then click **Convert**. The results show which songs were installed, skipped or need attention.
+
+Open **Quick Play** in Stage Tour. With the custom genre enabled, filter by **Custom Songs** to find your charts. You can install another song during a performance. The library picks it up after you return to the menu.
+
+Press **F9** in Stage Tour to open the FeedForge menu. Choose **Instrument mix** to adjust individual stems during play. From the main menu, choose **Gameplay controls** to rebind or test your buttons. In the desktop app, **Game tools** also lets you choose library, playback and lyric settings.
+
+![Appearance settings in Game tools, including lyric size, position and color](images/game-tools.png)
+
 ## Share your chart
 
 Choose **Export → Community ZIP**. Reopen the ZIP, check the audio and chart, and share a download link to that single file. The recipient can open it directly in FeedForge. [Sharing instructions](../README.md#create-or-share-a-chart)
