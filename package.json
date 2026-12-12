@@ -1,0 +1,109 @@
+{
+  "name": "feedforge-stage-tour",
+  "productName": "FeedForge Stage Tour",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Independent Stage Tour chart editor and rhythm game converter",
+  "author": "FeedForge Stage Tour contributors",
+  "main": "desktop/main.mjs",
+  "type": "module",
+  "scripts": {
+    "build": "vite build --base ./",
+    "start": "npm run build && electron .",
+    "test": "node --test tests/*.test.mjs",
+    "smoke": "npm run build && electron . --smoke",
+    "package": "npm run build && node tools/package.mjs",
+    "prepackage": "node tools/prepare-desktop.mjs",
+    "build:reader": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/build-stock.ps1",
+    "build:game": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/build-game.ps1",
+    "prestart": "node tools/prepare-desktop.mjs",
+    "presmoke": "node tools/prepare-desktop.mjs"
+  },
+  "build": {
+    "appId": "org.feedforge.stagetour",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "core/**/*",
+      "dist/**/*"
+    ],
+    "win": {
+      "icon": "desktop/icon.ico",
+      "target": [
+        "zip",
+        "nsis"
+      ],
+      "extraResources": [
+        {
+          "from": "dist-native/StockReader.exe",
+          "to": "StockReader.exe"
+        },
+        {
+          "from": "resources/windows-x64/FeedForge.StageTour.dll",
+          "to": "FeedForge.StageTour.dll"
+        }
+      ],
+      "artifactName": "FeedForge-Stage-Tour-${version}-windows-x64.${ext}"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "nsis": {
+      "artifactName": "FeedForge-Stage-Tour-Setup-${version}.exe"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        "dmg"
+      ],
+      "icon": "desktop/mac-icon.png",
+      "artifactName": "FeedForge-Stage-Tour-${version}-mac-${arch}.dmg"
+    },
+    "linux": {
+      "category": "AudioVideo",
+      "target": [
+        "AppImage"
+      ],
+      "icon": "desktop/icon.png",
+      "artifactName": "FeedForge-Stage-Tour-${version}-linux-x64.AppImage",
+      "syncDesktopName": true
+    },
+    "extraResources": [
+      {
+        "from": "node_modules",
+        "to": "licenses",
+        "filter": [
+          "@coderline/alphatab/LICENSE",
+          "{buffer-crc32,jpeg-js,lucide-react,pend,pngjs,react,react-dom,scheduler,yaml,yauzl,yazl}/LICENSE",
+          "midi-file/LICENSE.md"
+        ]
+      },
+      {
+        "from": "ui/text.LICENSE.txt",
+        "to": "licenses/DM-Sans.txt"
+      }
+    ]
+  },
+  "dependencies": {
+    "@coderline/alphatab": "1.9.0",
+    "jpeg-js": "0.4.4",
+    "midi-file": "^1.2.4",
+    "pngjs": "7.0.0",
+    "yaml": "2.9.1",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "electron": "^43.9.2",
+    "electron-builder": "^26.18.0",
+    "lucide-react": "^1.90.0",
+    "png-to-ico": "^3.0.2",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^7.3.8"
+  },
+  "homepage": "https://feedforge.org/",
+  "desktopName": "org.feedforge.stagetour.desktop"
+}

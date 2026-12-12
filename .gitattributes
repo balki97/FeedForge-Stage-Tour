@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.dll binary
+*.gp5 binary
+*.png binary
+*.gif binary
+*.ico binary
+*.woff2 binary

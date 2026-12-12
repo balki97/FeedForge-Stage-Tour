@@ -1,0 +1,50 @@
+const { contextBridge, ipcRenderer } = require('electron')
+const channels = [
+  'begin',
+  'gameGroups',
+  'attach',
+  'save',
+  'separate',
+  'bytes',
+  'cancel',
+  'reveal',
+  'external',
+  'browse',
+  'locations',
+  'installGameSupport',
+  'removeGameSupport',
+  'gameTools',
+  'writeGameTools',
+  'instrumentMix',
+  'showGameConfig',
+  'chooseGame',
+  'batchFolder',
+  'batchSources',
+  'startBatch',
+  'convertBatchItem',
+  'endBatch',
+  'revealDestination',
+  'linkFile',
+  'recording',
+  'preview',
+  'reference',
+  'checkUpdate',
+  'installUpdate',
+  'cancelUpdate',
+]
+contextBridge.exposeInMainWorld('studio', {
+  ...Object.fromEntries(channels.map((name) => [name, (...args) => ipcRenderer.invoke(name, ...args)])),
+  gamePlatform: process.platform === 'win32' && process.arch === 'x64',
+  platform: process.platform,
+  dirty: () => ipcRenderer.send('dirty'),
+  onDownloadedSongs: (fn) => {
+    const handler = (_, count) => fn(count)
+    ipcRenderer.on('downloadedSongs', handler)
+    return () => ipcRenderer.removeListener('downloadedSongs', handler)
+  },
+  onProgress: (fn) => {
+    const handler = (_, pct) => fn(pct)
+    ipcRenderer.on('downloadProgress', handler)
+    return () => ipcRenderer.removeListener('downloadProgress', handler)
+  },
+})

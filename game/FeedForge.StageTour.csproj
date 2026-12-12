@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <TargetFramework>net6.0</TargetFramework><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameDir)/BepInEx/core/BepInEx.Core.dll;$(GameDir)/BepInEx/core/BepInEx.Unity.IL2CPP.dll;$(GameDir)/BepInEx/core/Il2CppInterop.Runtime.dll;$(GameDir)/BepInEx/core/0Harmony.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/interop/RebirthCommon.Package.dll;$(GameDir)/BepInEx/interop/RebirthClient.Common.dll;$(GameDir)/BepInEx/interop/RebirthClient.Scenes.dll;$(GameDir)/BepInEx/interop/Il2Cppmscorlib.dll;$(GameDir)/BepInEx/interop/Il2CppSystem.dll;$(GameDir)/BepInEx/interop/Il2CppSystem.Core.dll;$(GameDir)/BepInEx/interop/UniTask.dll;$(GameDir)/BepInEx/interop/FMODUnity.dll;$(GameDir)/BepInEx/interop/UnityEngine.CoreModule.dll;$(GameDir)/BepInEx/interop/Unity.Collections.dll;$(GameDir)/BepInEx/interop/Il2CppMicrosoft.Extensions.Logging.Abstractions.dll;$(GameDir)/BepInEx/interop/UnityEngine.UI.dll;$(GameDir)/BepInEx/interop/Unity.TextMeshPro.dll;$(GameDir)/BepInEx/interop/EliteSDF.dll;$(GameDir)/BepInEx/interop/Unity.InputSystem.dll;$(GameDir)/BepInEx/interop/UnityEngine.TextRenderingModule.dll;$(GameDir)/BepInEx/interop/UnityEngine.UIModule.dll" Private="false" />
+  </ItemGroup>
+</Project>
+

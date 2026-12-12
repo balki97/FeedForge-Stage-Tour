@@ -1,0 +1,119 @@
+using BepInEx.Configuration;
+using RebirthClient.Common;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace FeedForge.StageTour;
+
+// Opt-in smoke test in a separate game process, with its own settings file.
+internal static class BindingCheck
+{
+    internal static readonly string Report = Environment.GetEnvironmentVariable("FEEDFORGE_BINDING_QA");
+    private static bool finished;
+    private static float next = 8;
+    internal static ConfigFile Config(ConfigFile normal) => string.IsNullOrEmpty(Report) ? normal : new ConfigFile(Report + ".cfg",true);
+    private static void Require(bool condition, string label)
+    {
+        if (!condition) throw new InvalidOperationException(label);
+        File.AppendAllText(Report,label + Environment.NewLine);
+    }
+    internal static void Press(InputDevice device, UnityEngine.InputSystem.Controls.ButtonControl button)
+    {
+        var data = StateEvent.From(device,out var inputEvent,Unity.Collections.Allocator.Temp);
+        try
+        {
+            InputControlExtensions.WriteValueIntoEvent((InputControl)button,1f,inputEvent);
+            InputState.Change(device,inputEvent,InputUpdateType.Dynamic);
+        }
+        finally { data.Dispose(); }
+    }
+    private static void ReportAction(InputAction action, InputDevice device, bool pressed)
+    {
+        var controls = action.controls;
+        var paths = Enumerable.Range(0,controls.Count).Select(i => controls[i].path);
+        File.AppendAllText(Report,$"{device.path} enabled={device.enabled} pressed={pressed}; {action.name} controls={string.Join(",",paths)} active={action.activeControl?.path} pressed={action.IsPressed()}" + Environment.NewLine);
+    }
+    internal static void Inspect()
+    {
+        if (finished || string.IsNullOrEmpty(Report) || Time.realtimeSinceStartup < next) return;
+        next = Time.realtimeSinceStartup + 2;
+        if (GameplayBindings.Default == null) return;
+        finished = true;
+        InputDevice keyboard = null, gamepad = null;
+        var focusPolicy = InputSystem.settings.backgroundBehavior;
+        try
+        {
+            var rows = GameplayBindings.Slots();
+            BindingSlot Slot(string map,string action,string group) => rows.First(s => s.Map == map && s.Action == action && s.Group == group);
+            const string keys = "Keyboard.1-Default", pad = "Gamepad.1-Controller.Default";
+            var key = Slot("FourLaneGamepad","Lane1",keys);
+            var button = Slot("FiveLaneGamepad","Lane1",pad);
+            var strum = Slot("FiveFretGuitar","StrumDown",keys);
+            string Effective(InputActionAsset asset,BindingSlot slot)
+            {
+                var action = asset.FindAction(slot.Map + "/" + slot.Action,true);
+                return action.bindings[GameplayBindings.Index(action,slot)].effectivePath;
+            }
+            var original = GameplayBindings.Default;
+            var menu = original.FindAction("Menu/Green",true);
+            var nav = menu.bindings[0].effectivePath;
+            File.WriteAllText(Report,"FeedForge gameplay binding checks" + Environment.NewLine);
+            if (GameplayBindings.Current(key) == "<Keyboard>/f8")
+                Require(Effective(original,key) == "<Keyboard>/f8" && Effective(original,button) == "<Gamepad>/buttonSouth","Previously saved bindings applied at game startup");
+            Require(GameplayBindings.Change(key,"<Keyboard>/f8") == null && Effective(original,key) == "<Keyboard>/f8","Keyboard four-lane override");
+            Require(GameplayBindings.Change(button,"<Gamepad>/buttonSouth") == null && Effective(original,button) == "<Gamepad>/buttonSouth","Gamepad five-lane override");
+            Require(GameplayBindings.Change(strum,"") == null && Effective(original,strum) == "","Clear one strum alternative");
+            var other = Slot("FourLaneGamepad","Lane2",keys);
+            Require(GameplayBindings.Change(other,"<Keyboard>/f8") != null && Effective(original,other) == other.Original,"Reject duplicate within layout");
+            GameplayBindings.Configure(Config(null));
+            Require(GameplayBindings.Current(button) == "<Gamepad>/buttonSouth","Reload saved controller binding");
+            var player = GlobalVariables.Input.CreatePlayerActions();
+            try
+            {
+                Require(Effective(player.Asset,key) == "<Keyboard>/f8" && Effective(player.Asset,button) == "<Gamepad>/buttonSouth","New player inherits both bindings");
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                keyboard = InputSystem.AddDevice("Keyboard","FeedForgeTestKeyboard",null);
+                gamepad = InputSystem.AddDevice("Gamepad","FeedForgeTestGamepad",null);
+                InputSystem.EnableDevice(keyboard); InputSystem.EnableDevice(gamepad);
+                var action = player.Asset.FindAction(key.Map + "/" + key.Action,true);
+                player.SetDevice(keyboard); player.SetScheme("Keyboard.Default"); action.Enable();
+                Press(keyboard,keyboard.Cast<Keyboard>().f8Key);
+                ReportAction(action, keyboard, keyboard.Cast<Keyboard>().f8Key.isPressed);
+                Require(action.IsPressed() && action.activeControl?.device.deviceId == keyboard.deviceId,"Software keyboard press activates remapped lane");
+                Require(ControlsMenu.Pressed("<Keyboard>") == "<Keyboard>/f8","Binding screen captures keyboard key");
+                action.Disable();
+                action = player.Asset.FindAction(button.Map + "/" + button.Action,true);
+                player.SetDevice(gamepad); player.SetScheme("Gamepad.Controller.Default"); action.Enable();
+                Press(gamepad,gamepad.Cast<Gamepad>().buttonSouth);
+                ReportAction(action, gamepad, gamepad.Cast<Gamepad>().buttonSouth.isPressed);
+                Require(action.IsPressed() && action.activeControl?.device.deviceId == gamepad.deviceId,"Software controller press activates remapped lane");
+                Require(ControlsMenu.Pressed("<Gamepad>") == "<Gamepad>/buttonSouth","Binding screen captures controller button");
+                Press(gamepad,gamepad.Cast<Gamepad>().dpad.up);
+                var overlay = new Overlay();
+                string Hex(Color color) => $"{(int)Math.Round(color.r * 255):X2}{(int)Math.Round(color.g * 255):X2}{(int)Math.Round(color.b * 255):X2}";
+                File.AppendAllText(Report,$"Game settings: missSounds={Session.MissSounds.Value}, previewVolume={Session.PreviewLevel.Value}, lyricColor=#{Hex(overlay.LyricTint)}, headingColor=#{Hex(overlay.HeadingTint)}" + Environment.NewLine);
+                overlay.Begin(true,"",26,0,12,"");
+                ControlsMenu.StartMonitor(rows.Where(s => s.Map == button.Map && s.Group == button.Group).ToArray(),overlay);
+                ControlsMenu.Draw(overlay); overlay.End();
+                Require(overlay.MenuText.Contains("Lane1") && overlay.MenuText.Contains("Lane2"),"Monitor shows both held chord lanes");
+                ControlsMenu.Close();
+                overlay.Begin(false,"",26,0,12,"");
+                action.Disable();
+            }
+            finally { player.Dispose(); }
+            Require(GameplayBindings.Change(strum,strum.Original) == null && Effective(original,strum) == strum.Original,"Restore strum");
+            Require(GameplayBindings.Change(key,key.Original) == null && Effective(original,key) == key.Original,"Restore keyboard");
+            Require(GameplayBindings.Change(button,button.Original) == null && Effective(original,button) == button.Original,"Restore gamepad");
+            Require(menu.bindings[0].effectivePath == nav,"Menu navigation preserved");
+            File.AppendAllText(Report,"PASS");
+        }
+        catch (Exception e) { File.AppendAllText(Report,"FAIL " + e); }
+        finally
+        {
+            InputSystem.settings.backgroundBehavior = focusPolicy;
+            if (gamepad != null) InputSystem.RemoveDevice(gamepad);
+            if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+        }
+    }
+}

@@ -1,0 +1,211 @@
+import React, { useEffect, useState } from 'react'
+import { FolderOpen } from 'lucide-react'
+import InstrumentMixer from './InstrumentMixer.jsx'
+import { gameOptions } from '../core/game-options.mjs'
+
+const studio = window.studio
+const groups = [...new Set(gameOptions.map((field) => field.group))]
+
+export default function GameTools({ lock }) {
+  const [state, setState] = useState(null)
+  const [edits, setEdits] = useState({})
+  const [group, setGroup] = useState('Playback')
+  const [mixSaving, setMixSaving] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
+  const loader = state?.loader
+  const changed = Object.keys(edits).length > 0
+
+  async function refresh() {
+    setState(await studio.gameTools())
+    setEdits({})
+  }
+  async function action(work) {
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      await work()
+    } catch (e) {
+      setError(e.message.replace(/^Error invoking remote method '[^']+': Error: /, ''))
+    } finally {
+      setBusy(false)
+    }
+  }
+  useEffect(() => {
+    action(refresh)
+  }, [])
+  useEffect(() => {
+    lock(busy || changed || mixSaving)
+    return () => lock(false)
+  }, [busy, changed, mixSaving, lock])
+
+  function change(key, value) {
+    setStatus('')
+    setEdits((previous) => {
+      const next = { ...previous, [key]: value }
+      if (value === state.values[key]) delete next[key]
+      return next
+    })
+  }
+  async function save(event) {
+    event.preventDefault()
+    if (group === 'Instrument mix') return
+    await action(async () => {
+      setState(await studio.writeGameTools(loader.root, edits, state.values))
+      setEdits({})
+      setStatus('Settings saved. They take effect the next time Stage Tour starts.')
+    })
+  }
+  return (
+    <div className="gameTools">
+      <div className="toolsInstall">
+        <strong>
+          {loader?.installed
+            ? 'Game tools installed'
+            : loader?.updateAvailable
+              ? 'Game tools update available'
+              : loader
+                ? 'Game tools are not installed'
+                : state
+                  ? 'Choose a Stage Tour installation'
+                  : 'Loading game tools…'}
+        </strong>
+        {loader && <small className="toolsPath">{loader.root}</small>}
+        <div className="toolsActions">
+          <button
+            className="outline"
+            disabled={busy || changed || mixSaving}
+            onClick={() =>
+              action(async () => {
+                await studio.chooseGame()
+                await refresh()
+              })
+            }
+          >
+            <FolderOpen /> Choose game folder
+          </button>
+          {loader && !loader.installed && (
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                action(async () => {
+                  await studio.installGameSupport()
+                  await refresh()
+                })
+              }
+            >
+              {loader.updateAvailable ? 'Update game tools' : 'Install game tools'}
+            </button>
+          )}
+          {loader?.installed && (
+            <button
+              disabled={busy || changed || mixSaving}
+              onClick={() =>
+                action(async () => {
+                  await studio.removeGameSupport()
+                  await refresh()
+                })
+              }
+            >
+              Remove game tools
+            </button>
+          )}
+        </div>
+      </div>
+      {loader?.installed && (
+        <form onSubmit={save}>
+          <div className="toolsGroups" role="group" aria-label="Game settings">
+            {groups.map((item) => (
+              <button
+                key={item}
+                type="button"
+                disabled={mixSaving}
+                aria-pressed={group === item}
+                onClick={() => setGroup(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          {group === 'Instrument mix' ? (
+            <InstrumentMixer root={loader.root} onSaving={setMixSaving} />
+          ) : (
+            <>
+              <fieldset disabled={busy}>
+                {gameOptions
+                  .filter((field) => field.group === group)
+                  .map((field) => {
+                    const value = edits[field.key] ?? state.values[field.key]
+                    return (
+                      <label className="toolsSetting" key={field.key}>
+                        {field.label}
+                        {typeof field.default === 'boolean' ? (
+                          <input
+                            data-option={field.key}
+                            type="checkbox"
+                            checked={value}
+                            onChange={(e) => change(field.key, e.target.checked)}
+                          />
+                        ) : typeof field.default === 'number' ? (
+                          <input
+                            data-option={field.key}
+                            type="number"
+                            required
+                            min={field.min}
+                            max={field.max}
+                            step="1"
+                            value={value}
+                            onChange={(e) =>
+                              change(field.key, e.target.value === '' ? '' : Number(e.target.value))
+                            }
+                          />
+                        ) : (
+                          <input
+                            data-option={field.key}
+                            type="color"
+                            value={value}
+                            onChange={(e) => change(field.key, e.target.value.toUpperCase())}
+                          />
+                        )}
+                      </label>
+                    )
+                  })}
+              </fieldset>
+              <p>Close Stage Tour before saving. The game reads these settings on launch.</p>
+              <div className="toolsActions">
+                <button
+                  type="button"
+                  className="outline"
+                  disabled={busy || changed || mixSaving}
+                  onClick={() =>
+                    action(async () => {
+                      await studio.showGameConfig(loader.root)
+                      await refresh()
+                    })
+                  }
+                >
+                  Show config file
+                </button>
+                <button type="button" disabled={busy} onClick={() => action(refresh)}>
+                  {changed ? 'Discard and reload' : 'Reload'}
+                </button>
+                <button className="primary" disabled={busy || !changed}>
+                  Save changes
+                </button>
+              </div>
+            </>
+          )}
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {status && <p role="status">{status}</p>}
+    </div>
+  )
+}

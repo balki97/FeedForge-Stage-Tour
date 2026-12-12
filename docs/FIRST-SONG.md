@@ -1,0 +1,25 @@
+# Make and play your first chart
+
+## Start with a recording
+
+Choose **New**, enter the title and artist, then **Apply**. Choose **Add audio** for a full mix. If you have separate recordings, use the **+** beside **Audio stems**. To edit an existing community song, choose **Open** and select its downloaded ZIP.
+
+## Chart a part
+
+Select an instrument and difficulty. Enter the tempo or tap along with **Tap**. Pause on the first downbeat and choose **Align**. Click a lane to add a note, drag to give it a sustain, and right-click to erase it. Press **Space** to listen. Use **Loop** to check a difficult phrase, then listen near the end to catch timing drift.
+
+![Placing eight notes on an Easy lead chart](images/draw-notes.gif)
+
+Switch instruments or difficulties to chart the next part. Choose **Save project** to keep an editable copy.
+
+## Play it in Stage Tour
+
+On your Windows game PC, choose **Add to game** in FeedForge. For first-time setup, close Stage Tour, choose the folder containing the game executable if asked, and approve the playback plugin. FeedForge finishes installing the song in the same step. Launch Stage Tour and find the title in the music library.
+
+If you chart on Mac or Linux, the simplest handoff is **Export → Community ZIP**. Send that ZIP to your Windows PC, open it in FeedForge, and click **Add to game**. If playback is already set up there, you can also choose **Export → Playable game folder** and copy that entire folder into the game’s `FeedForge/Songs` directory.
+
+To revise an installed song, select it in FeedForge’s **Library** and choose **Open in editor**. Make your changes, choose **Add to game** and confirm **Update song**. Restart the song in Stage Tour to play the revision.
+
+## Share your chart
+
+Choose **Export → Community ZIP**. Reopen the ZIP, check the audio and chart, and share a download link to that single file. The recipient can open it directly in FeedForge. [Sharing instructions](../README.md#create-or-share-a-chart)

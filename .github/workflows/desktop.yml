@@ -1,0 +1,52 @@
+name: Desktop release checks
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, ubuntu-22.04, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath "release/win-unpacked/FeedForge Stage Tour.exe" -ArgumentList "--smoke" -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput smoke.log -RedirectStandardError smoke.err
+          Get-Content smoke.log,smoke.err
+          exit $proc.ExitCode
+      - if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -eu
+          mount=$(mktemp -d)
+          hdiutil attach release/*.dmg -readonly -nobrowse -mountpoint "$mount"
+          trap 'hdiutil detach "$mount"' EXIT
+          "$mount/FeedForge Stage Tour.app/Contents/MacOS/FeedForge Stage Tour" --smoke
+      - if: runner.os == 'Linux'
+        run: |
+          chmod +x release/*.AppImage
+          xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 release/*.AppImage --smoke
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: FeedForge-Stage-Tour-${{ matrix.runner }}
+          path: |
+            release/*.exe
+            release/*.zip
+            release/*.dmg
+            release/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
