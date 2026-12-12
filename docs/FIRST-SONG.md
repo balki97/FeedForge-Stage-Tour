@@ -2,7 +2,7 @@
 
 ## Start with a recording
 
-Choose **New**, enter the title and artist, then **Apply**. Choose **Add audio** for a full mix. If you have separate recordings, use the **+** beside **Audio stems**. To edit an existing community song, choose **Open** and select its downloaded ZIP.
+Choose **New**, enter the title and artist, then **Apply**. Choose **Add audio** for a full mix. If you have separate recordings, use the **+** beside **Audio stems**. To edit an existing Stage Tour song, choose **Open** and select its downloaded ZIP.
 
 ## Chart a part
 
@@ -16,7 +16,7 @@ Switch instruments or difficulties to chart the next part. Choose **Save project
 
 On your Windows game PC, choose **Add to game** in FeedForge. For first-time setup, close Stage Tour, choose the folder containing the game executable if asked, and approve the playback plugin. FeedForge finishes installing the song in the same step. Choose **Game tools → Launch Stage Tour**, then find the title in Quick Play.
 
-If you chart on Mac or Linux, the simplest handoff is **Export → Community ZIP**. Send that ZIP to your Windows PC, open it in FeedForge, and click **Add to game**. If playback is already set up there, you can also choose **Export → Playable game folder** and copy that entire folder into the game’s `FeedForge/Songs` directory.
+If you chart on Mac or Linux, the simplest handoff is **Export → Stage Tour song ZIP**. Send that ZIP to your Windows PC, open it in FeedForge, and click **Add to game**. If playback is already set up there, you can also choose **Export → Playable game folder** and copy that entire folder into the game’s `FeedForge/Songs` directory.
 
 To revise an installed song, select it in FeedForge’s **Library** and choose **Open in editor**. Make your changes, choose **Add to game** and confirm **Update song**. Restart the song in Stage Tour to play the revision.
 
@@ -32,4 +32,4 @@ Press **F9** in Stage Tour to open the FeedForge menu. Choose **Instrument mix**
 
 ## Share your chart
 
-Choose **Export → Community ZIP**. Reopen the ZIP, check the audio and chart, and share a download link to that single file. The recipient can open it directly in FeedForge.
+Choose **Export → Stage Tour song ZIP**. Reopen the ZIP, check the audio and chart, and share a download link to that single file. The recipient can open it directly in FeedForge.

@@ -59,7 +59,7 @@ internal static class BindingCheck
             var menu = original.FindAction("Menu/Green",true);
             var nav = menu.bindings[0].effectivePath;
             File.WriteAllText(Report,"FeedForge gameplay binding checks" + Environment.NewLine);
-            var captions = new LyricTrack(new() { (100,"Sun-"), (200,"rise#"), (300,"again"), (3_000_000,"Hello") },
+            var captions = new LyricTrack(new() { (100,"Sun-"), (200,"rise+#"), (250,"+#"), (300,"again"), (3_000_000,"Hello") },
                 new() { (100,4_000_000) });
             Require(captions.At(200) == new Caption("Sunrise again",7) && captions.At(100) == new Caption("Sunrise again",3),
                 "Stable caption and syllable highlights when seeking backwards");

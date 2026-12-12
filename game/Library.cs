@@ -124,7 +124,8 @@ internal sealed class LocalSong
         meta.Artist = new[] { new StringGroup(Artist) };
         meta.Album = new StringGroup(Album ?? "");
         meta.Genre = Session.ShowTag.Value ? new[] { Genre ?? "Other", "Custom Songs" }.Distinct(StringComparer.OrdinalIgnoreCase).ToArray() : new[] { Genre ?? "Other" };
-        meta.SubGenre = Array.Empty<string>(); meta.Year = Year; meta.SongLength = LengthMs;
+        // Quick Play hides the subgenre for null and otherwise displays element zero.
+        meta.SubGenre = null; meta.Year = Year; meta.SongLength = LengthMs;
         meta.BPM = new[] { Bpm > 0 ? Bpm : 120f };
         var chart = ChartInfo.DEFAULT; chart.PreviewStart = (uint)PreviewMs; chart.Author = new[] { "FeedForge" }; chart.Hidden = new Il2CppSystem.Nullable<bool>(false);
         var parts = DifficultyInfo.DEFAULT;

@@ -16,7 +16,7 @@
 
 Already have a folder of charts? Choose **Batch convert → Stage Tour songs** to review the destination and install them together. You can add songs while the game is running. Return to the song library after your performance to see them.
 
-The editor runs on **Windows, macOS (Apple silicon and Intel), and Linux x64**. In-game tools run in the Windows version of Stage Tour. Mac and Linux users can export a **Community ZIP** and open it on their game PC. [Get the build for your computer](https://github.com/balki97/FeedForge-Stage-Tour/releases/latest)
+The editor runs on **Windows, macOS (Apple silicon and Intel), and Linux x64**. In-game tools run in the Windows version of Stage Tour. Mac and Linux users can export a **Stage Tour song ZIP** and open it on their game PC. [Get the build for your computer](https://github.com/balki97/FeedForge-Stage-Tour/releases/latest)
 
 ## Inside Stage Tour
 
@@ -47,7 +47,7 @@ From the game's main menu, open **F9 → Gameplay controls**, choose your layout
 - **Work with recordings.** Add a full mix or separate instrument stems. Solo, mute and balance the parts as you chart. Local stem splitting uses the optional FeedForge stem tools.
 - **Bring an existing chart.** Open Clone Hero or YARG folders, ZIPs, SNGs, MIDI, .chart, Guitar Pro 5 and FeedPak songs. Windows can also use the FeedForge converter for Rocksmith PSARC files. Tablature needs an aligned recording for playback.
 - **Explore and revise.** Browse songs, charts and audio in a supported Windows game installation. Save an editable copy, update your custom songs, or export a playable folder.
-- **Share a song.** Choose **Export → Community ZIP** to include its chart, recordings and artwork. Open the ZIP in FeedForge to check it before sharing. Use material you have permission to distribute.
+- **Share a song.** Choose **Export → Stage Tour song ZIP** to include its chart, recordings and artwork. Open the ZIP in FeedForge to check it before sharing. Use material you have permission to distribute.
 - **Update from the app.** Read the release notes and approve the download. Windows opens the installer, macOS opens the downloaded disk image and Linux updates the AppImage.
 
 [Illustrated player guide](docs/FIRST-SONG.md) · [FeedForge website](https://feedforge.org/) · [Support FeedForge on Ko-fi](https://ko-fi.com/feedforge)

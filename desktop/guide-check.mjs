@@ -116,7 +116,10 @@ export async function captureGuide(win, out) {
     await until('document.querySelector(".batchPath").textContent.includes("FeedForge")')
     await snap('03-install-action', '.exportRow')
     const zip = path.join(tmp, 'First Light.zip')
-    dialog.showSaveDialog = async () => ({ filePath: zip })
+    dialog.showSaveDialog = async (_window, options) => {
+      assert.equal(options.title, 'Export Stage Tour song ZIP')
+      return { filePath: zip }
+    }
     await click('[data-export=zip]')
     await until('!document.querySelector("[role=dialog], .busy")')
     chosen = zip

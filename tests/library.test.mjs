@@ -11,7 +11,7 @@ async function temp(t) {
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   return dir
 }
-test('Community ZIP and Stage Tour song both preserve the chart and recordings', async (t) => {
+test('Stage Tour song ZIP and Stage Tour song both preserve the chart and recordings', async (t) => {
   const dir = await temp(t),
     { song, assets } = exercise()
   const files = bundle(song, null, assets)

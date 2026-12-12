@@ -28,8 +28,8 @@ internal sealed class LyricTrack
         }
         foreach (var (time, raw) in cues)
         {
-            string word = raw.Trim().TrimEnd('#', '^', '*', '$').Replace('_', ' ').Trim();
-            if (word.Length == 0 || word == "+") continue;
+            string word = raw.Trim().TrimEnd('#', '^', '*', '$', '+').Replace('_', ' ').Trim();
+            if (word.Length == 0) continue;
             int next = phrase;
             while (next + 1 < phrases.Count && phrases[next + 1].Start <= time) next++;
             bool hasRest = syllables.Count > 0 && time - syllables[^1].Time > 1_500_000;

@@ -610,9 +610,9 @@ async function save(song, mode, padded) {
   if (draft || mode === 'zip' || mode === 'community') {
     if (draft) await fs.mkdir(projectDir, { recursive: true })
     const { filePath } = await dialog.showSaveDialog(window, {
-      title: draft ? 'Save editable song archive' : 'Export Community ZIP',
+      title: draft ? 'Save editable song archive' : 'Export Stage Tour song ZIP',
       defaultPath: draft ? path.join(projectDir, name + ' - project.zip') : name + '.zip',
-      filters: [{ name: 'Song ZIP', extensions: ['zip'] }],
+      filters: [{ name: draft ? 'Editable song ZIP' : 'Stage Tour song ZIP', extensions: ['zip'] }],
     })
     if (!filePath) return
     try {

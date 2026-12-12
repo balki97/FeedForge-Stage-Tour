@@ -45,7 +45,7 @@ public sealed class Session : MonoBehaviour
     private static SongAudio playing;
     private static float due;
     private static Texture2D cover;
-    private static string coverId;
+    private static string coverFolder;
     private static string status = "";
     private static Caption lyric;
     private static LyricTrack lyricTrack;
@@ -122,13 +122,15 @@ public sealed class Session : MonoBehaviour
     internal static void Cover(MusicLibrary library, LocalSong song)
     {
         if (library._albumCover == null) return;
-        if (song.Id != coverId)
+        if (song.Folder != coverFolder)
         {
             if (cover != null) UnityEngine.Object.Destroy(cover);
-            cover = null; coverId = song.Id;
+            cover = null; coverFolder = song.Folder;
             cover = ReadCover(song);
         }
         library._albumCover.texture = cover ?? library._defaultAlbumCover;
+        // Deselecting a stock or local row fades this graphic to transparent.
+        library._albumCover.color = Color.white;
     }
     internal static Texture2D ReadCover(LocalSong song)
     {

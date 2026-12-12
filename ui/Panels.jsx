@@ -518,7 +518,7 @@ export function Export({ song, media, save }) {
           'STct chart.bin and STSG song.dat with separate audio',
         ],
         [FolderOutput, 'folder', 'Song folder', 'Write chart and audio to a folder you choose'],
-        [FileArchive, 'zip', 'Community ZIP', 'Share one song with its chart, recordings and artwork'],
+        [FileArchive, 'zip', 'Stage Tour song ZIP', 'Share one song with its chart, recordings and artwork'],
         [FolderOutput, 'transfer', 'Playable game folder', 'Copy this entire song folder into FeedForge/Songs on your game PC'],
         ...(window.studio.gamePlatform ? [[Gamepad2, 'game', 'Add to Stage Tour', 'Install or update this song · Ctrl+Shift+S']] : []),
       ].map(([Icon, key, label, help]) => (

@@ -1,7 +1,7 @@
 {
   "name": "feedforge-stage-tour",
   "productName": "FeedForge Stage Tour",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Independent Stage Tour chart editor and rhythm game converter",
   "author": "FeedForge Stage Tour contributors",

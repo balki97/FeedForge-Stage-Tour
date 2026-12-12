@@ -12,7 +12,7 @@ using RebirthCommon.Parsing;
 
 namespace FeedForge.StageTour;
 
-[BepInPlugin("org.feedforge.stagetour.songs", "FeedForge Stage Tour", "1.0.1")]
+[BepInPlugin("org.feedforge.stagetour.songs", "FeedForge Stage Tour", "1.0.2")]
 public sealed class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
@@ -202,24 +202,25 @@ internal static class LipLoad
         __result = UniTask.CompletedTask; return false;
     }
 }
-[HarmonyPatch(typeof(MusicLibrary), nameof(MusicLibrary.StartAudioPreview))]
-internal static class Preview
+[HarmonyPatch(typeof(MusicLibrary), nameof(MusicLibrary.OpenCurrentSongView))]
+internal static class LocalSongView
 {
-    static bool Prefix(SongEntry entry, float delay)
+    static bool Prefix(MusicLibrary __instance, SongEntry entry, bool useDelay)
     {
-        Session.StopPreview();
-        if (!Plugin.Custom(entry)) return true;
-        Session.Preview(Plugin.Songs[entry.Id], delay); return false;
+        if (!Plugin.Custom(entry)) { Session.StopPreview(); return true; }
+        var song = Plugin.Songs[entry.Id];
+        float delay = useDelay ? __instance._previewDelay : 0;
+        if (useDelay) __instance._previewDelay = .3f;
+        // The native row starts the cover and preview tasks directly in this method.
+        Session.Cover(__instance, song);
+        Session.Preview(song, delay);
+        return false;
     }
 }
-[HarmonyPatch(typeof(MusicLibrary), nameof(MusicLibrary.LoadAlbumCover))]
-internal static class Artwork
+[HarmonyPatch(typeof(MusicLibrary), nameof(MusicLibrary.CloseCurrentSongView))]
+internal static class CloseLocalSongView
 {
-    static bool Prefix(MusicLibrary __instance, SongEntry entry)
-    {
-        if (!Plugin.Custom(entry)) return true;
-        Session.Cover(__instance, Plugin.Songs[entry.Id]); return false;
-    }
+    static void Prefix() => Session.StopPreview();
 }
 [HarmonyPatch(typeof(SongListItem), nameof(SongListItem.Initialize))]
 internal static class LocalSelection
