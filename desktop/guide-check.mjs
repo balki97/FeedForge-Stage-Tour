@@ -41,7 +41,16 @@ export async function captureGuide(win, out) {
             '),r=nodes[0].getBoundingClientRect(),end=(nodes[0].classList.contains("catalogDetail") ? nodes[0].querySelector("button:last-of-type") : nodes[nodes.length-1]).getBoundingClientRect();return {x:Math.floor(r.x),y:Math.floor(r.y),width:Math.ceil(r.width),height:Math.min(Math.ceil(r.height)+(nodes.length>1?Math.ceil(end.bottom-r.bottom):0),Math.ceil(end.bottom-r.top+10))}})()',
         )
       : undefined
-    await fs.writeFile(path.join(dir, name + '.png'), (await web.capturePage(rect)).toPNG())
+    const screen = await web.capturePage()
+    const { width, height } = screen.getSize()
+    if (rect) {
+      rect.x = Math.max(0, rect.x)
+      rect.y = Math.max(0, rect.y)
+      rect.width = Math.min(rect.width, width - rect.x)
+      rect.height = Math.min(rect.height, height - rect.y)
+    }
+    assert.ok(!screen.isEmpty(), 'Empty screenshot: ' + name)
+    await fs.writeFile(path.join(dir, name + '.png'), (rect ? screen.crop(rect) : screen).toPNG())
   }
   const open = dialog.showOpenDialog,
     save = dialog.showSaveDialog,
@@ -165,7 +174,7 @@ export async function captureGuide(win, out) {
     await setOption('LyricColor','#ffc85a')
     await setOption('HeadingColor','#64dcc8')
     await named('.gameTools button','Save changes')
-    await until('document.querySelector(".gameTools [role=status]")?.textContent.includes("saved")')
+    await until('document.querySelector(".gameTools > [role=status]")?.textContent.includes("saved")')
     const cfg = path.join(game,'BepInEx','config','org.feedforge.stagetour.songs.cfg')
     const saved = await fs.readFile(cfg,'utf8')
     for (const setting of ['MissSounds = false','PreviewVolumePercent = 37','LyricColor = #FFC85A','HeadingColor = #64DCC8'])

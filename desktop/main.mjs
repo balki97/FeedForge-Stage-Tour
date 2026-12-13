@@ -35,6 +35,8 @@ import { createUpdater } from './updates.mjs'
 import { SongLinks, describeLinks, linkedSong, localRecording, preview } from './recordings.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const smoke = process.argv.includes('--smoke')
+// Offscreen Linux screenshots run on virtual displays without a GPU.
+if (smoke && process.platform === 'linux' && process.env.FEEDFORGE_CAPTURE_GUIDE) app.disableHardwareAcceleration()
 if (smoke)
   setTimeout(
     () => {
