@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { bundle, exportFolder, openSong, readSng, saveZip, title } from '../desktop/library.mjs'
-import { blank } from '../core/song.mjs'
-import { exercise } from '../core/demo.mjs'
+import { bundle, exportFolder, openSong, readSng, saveZip, title } from '../../desktop/library.mjs'
+import { blank } from '../../core/song.mjs'
+import { exercise } from '../../core/demo.mjs'
 async function temp(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff-stage-test-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))

@@ -1,8 +1,8 @@
 // Fixtures for the opt-in packaged desktop batch check.
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { exercise } from '../core/demo.mjs'
-import { bundle, saveZip } from '../desktop/library.mjs'
+import { exercise } from '../../core/demo.mjs'
+import { bundle, saveZip } from '../../desktop/library.mjs'
 export async function batchFixture(root, opus) {
   const source = path.join(root, 'source'),
     target = path.join(root, 'converted')

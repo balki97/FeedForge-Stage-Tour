@@ -4,12 +4,12 @@ import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs/promises'
 import { PNG } from 'pngjs'
-import { gameArt } from '../desktop/game-art.mjs'
-import { exercise } from '../core/demo.mjs'
-import { audioGroups } from '../core/game-media.mjs'
-import { discover, prepareFile, installPrepared } from '../desktop/batch.mjs'
-import { bundle, gameBundle, openSong, saveZip } from '../desktop/library.mjs'
-import { readNative } from '../core/native.mjs'
+import { gameArt } from '../../desktop/game-art.mjs'
+import { exercise } from '../../core/demo.mjs'
+import { audioGroups } from '../../core/game-media.mjs'
+import { discover, prepareFile, installPrepared } from '../../desktop/batch.mjs'
+import { bundle, gameBundle, openSong, saveZip } from '../../desktop/library.mjs'
+import { readNative } from '../../core/native.mjs'
 
 test('folder batch groups loose chart siblings, excludes its destination, preserves existing songs and retries', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'feedforge-batch-'))

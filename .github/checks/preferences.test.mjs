@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { migratePreferences } from '../desktop/preferences.mjs'
+import { migratePreferences } from '../../desktop/preferences.mjs'
 
 test('rename preserves library and linked project paths without replacing newer preferences', async (t) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'stage-tour-prefs-'))

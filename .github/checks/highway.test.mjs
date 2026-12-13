@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { openSong } from '../desktop/library.mjs'
+import { openSong } from '../../desktop/library.mjs'
 import { fileURLToPath } from 'node:url'
-import { addTone, highway } from '../core/highway.mjs'
+import { addTone, highway } from '../../core/highway.mjs'
 
 test('Easy keeps riff direction, repeated pitches and syncopation across real rests', () => {
   const groups = new Map()

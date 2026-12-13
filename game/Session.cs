@@ -25,16 +25,23 @@ public sealed class Session : MonoBehaviour
     internal static ConfigEntry<bool> CustomLibrary;
     internal static ConfigEntry<bool> Diagnostics;
     private static ConfigEntry<Key> MenuKey;
+    internal static string Shortcut => MenuKey.Value == Key.None ? "" : MenuKey.Value.ToString();
+    internal static void CloseMenu() { Menu = false; Show(MenuPage.Home); ControlsMenu.Close(); }
     internal static ConfigEntry<bool> Previews, MissSounds, Lyrics, ShowDifficulties, ShowTag, HideTour, Progress, FillMissing, ImportVocals;
     internal static ConfigEntry<string> LyricColor, HeadingColor;
     private static ConfigEntry<int> LyricSize, LyricHeight, LyricSide;
     internal static bool Menu;
     internal static int MenuFrames;
     private static Overlay overlay;
-    private enum MenuPage { Home, Mix, Library, Playback, Appearance }
+    internal enum MenuPage { Home, Mix, Library, Playback, Appearance, Guitar, Tuner, Strings, Colors }
     private static MenuPage page;
-    private static void Show(MenuPage next)
+    private static void BackPage() =>
+        Show(page is MenuPage.Strings or MenuPage.Tuner or MenuPage.Colors ? MenuPage.Guitar : MenuPage.Home);
+
+    internal static void Show(MenuPage next)
     {
+        if (next == MenuPage.Tuner) StringTuning.EnterTuner();
+        if (page is MenuPage.Tuner or MenuPage.Guitar || next == MenuPage.Tuner) RealGuitar.Stop();
         page = next;
         overlay?.ResetSelection();
     }
@@ -54,6 +61,7 @@ public sealed class Session : MonoBehaviour
     {
         GameplayBindings.Configure(c);
         SoloSettings.Configure(c);
+        RealGuitar.Configure(c);
         var volume = new ConfigDescription("Gameplay stem level as a percentage of the original mix.", new AcceptableValueRange<int>(0, 100));
         InstrumentMix.Configure(
             c.Bind("Mix", "GuitarVolumePercent", 100, volume), c.Bind("Mix", "BassVolumePercent", 100, volume),
@@ -88,7 +96,7 @@ public sealed class Session : MonoBehaviour
     {
         StopPreview(); if (!Previews.Value) return; waiting = song; due = Time.realtimeSinceStartup + Math.Max(.2f, delay);
     }
-    public void OnApplicationQuit() => MixConnection.Stop();
+    public void OnApplicationQuit() { RealGuitar.Stop(); MixConnection.Stop(); }
     public void Update()
     {
         MixConnection.Update();
@@ -102,9 +110,10 @@ public sealed class Session : MonoBehaviour
         else if (Menu && (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
                  (!ControlsMenu.Listening && Gamepad.current?.buttonEast.wasPressedThisFrame == true)))
         {
-            if (page != MenuPage.Home) Show(MenuPage.Home);
+            if (page != MenuPage.Home) BackPage();
             else if (ControlsMenu.Open) ControlsMenu.Back(overlay); else Menu = false;
         }
+        RealGuitar.Update(Menu && page == MenuPage.Guitar, Menu && page == MenuPage.Tuner);
         if (overlayReady) { try { DrawOverlay(); } catch (Exception e) { overlayReady = false; Plugin.Logger.LogError("Overlay: " + e); } }
         if (waiting != null && Time.realtimeSinceStartup >= due)
         {
@@ -136,20 +145,28 @@ public sealed class Session : MonoBehaviour
     {
         var file = Path.Combine(song.Folder, "cover.rgba");
         if (!File.Exists(file)) return null;
-        Texture2D texture = null;
         try
         {
             using var r = new BinaryReader(File.OpenRead(file));
             int width = r.ReadInt32(), height = r.ReadInt32();
             if (width < 1 || height < 1 || width > 512 || height > 512 || r.BaseStream.Length != 8L + width * height * 4) throw new InvalidDataException("Invalid cover dimensions.");
-            var bytes = r.ReadBytes(width * height * 4);
-            texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            return Texture(width, height, r.ReadBytes(width * height * 4));
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Album art: " + e.Message); }
+        return null;
+    }
+
+    internal static Texture2D Texture(int width, int height, byte[] bytes)
+    {
+        if (bytes.Length != width * height * 4) throw new InvalidDataException("Invalid RGBA data.");
+        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        try
+        {
             unsafe { fixed (byte* ptr = bytes) texture.LoadRawTextureData((IntPtr)ptr, bytes.Length); }
             texture.Apply(false, true);
             return texture;
         }
-        catch (Exception e) { if (texture != null) UnityEngine.Object.Destroy(texture); Plugin.Logger.LogWarning("Album art: " + e.Message); }
-        return null;
+        catch { UnityEngine.Object.Destroy(texture); throw; }
     }
     internal static int LoadWords(RebirthCommon.Parsing.Chart chart)
     {
@@ -167,7 +184,7 @@ public sealed class Session : MonoBehaviour
         }
         lyric = lyricTrack?.At(game.SongTime.Value) ?? default;
     }
-    internal static void EndGameplay() { Gameplay = null; chartId = IntPtr.Zero; lyric = default; lyricTrack = null; }
+    internal static void EndGameplay() { RealGuitar.End(); GuitarColors.Clear(); Gameplay = null; chartId = IntPtr.Zero; lyric = default; lyricTrack = null; }
     internal static void DrawOverlay()
     {
         string detail = Plugin.Scanning && Progress.Value ? "Scanning local songs · " + Plugin.ScanCount : "";
@@ -180,28 +197,45 @@ public sealed class Session : MonoBehaviour
                 var text = string.Join("  ", partial); if (text.Length > 0) detail = "Authored levels · " + text;
             }
         }
+        if (!Menu && Gameplay != null) detail = RealGuitar.Detail;
         if (overlay == null && !Menu && detail.Length == 0 && lyric.Text == null) return;
         overlay ??= new Overlay();
         if (Menu && Progress.Value) detail = !CustomLibrary.Value ? "Official songs only" : status.Length > 0 ? status : Plugin.Songs.Count + " songs indexed";
         if (Menu && ControlsMenu.Open) detail = ControlsMenu.Status;
-        if (Menu && page == MenuPage.Mix) detail = "Instrument mix · Left / right or click a row’s left / right half to adjust";
+        if (Menu && page == MenuPage.Mix) detail = "Use the arrows to adjust each instrument in 5% steps.";
+        if (Menu && page == MenuPage.Appearance) detail = "Lyrics on the instrument highway";
+        if (Menu && page == MenuPage.Playback) detail = "Song previews, feedback and pause settings";
+        if (Menu && page is MenuPage.Guitar or MenuPage.Tuner) detail = RealGuitar.Status;
+        if (Menu && page == MenuPage.Strings) detail = "Left / right to change the string for each lane";
+        if (Menu && page == MenuPage.Colors) detail = "Left / right to change colors. Used colors swap places.";
         overlay.Begin(Menu, lyric.Text ?? "", Math.Clamp(LyricSize.Value, 14, 60), Math.Clamp(LyricSide.Value, -40, 40), Math.Clamp(LyricHeight.Value, 0, 85), detail, lyric.Sung);
         if (!Menu) return;
         bool Button(string text) => overlay.Option(text);
         void Toggle(string label, ConfigEntry<bool> value) { if (overlay.Option(label, true, value.Value ? "On" : "Off")) value.Value = !value.Value; }
+        bool Adjust(string label, ConfigEntry<int> value, int step, int min, int max, string unit = "%")
+        {
+            int delta = overlay.Adjust(label, value.Value + unit);
+            if (delta == 0) return false;
+            value.Value = Math.Clamp(value.Value + step * delta, min, max);
+            return true;
+        }
         string title = ControlsMenu.Open ? "Gameplay controls" : page switch
         {
-            MenuPage.Home => "FeedForge Stage Tour", MenuPage.Mix => "Instrument mix", _ => page.ToString()
+            MenuPage.Home => "FeedForge Stage Tour", MenuPage.Mix => "Instrument mix", MenuPage.Guitar => "Real Guitar",
+            MenuPage.Tuner => StringTuning.TunerTitle, MenuPage.Strings => "String assignments",
+            MenuPage.Colors => "Guitar lane colors", _ => page.ToString()
         };
         overlay.Title(title);
         if (ControlsMenu.Open) ControlsMenu.Draw(overlay);
         else if (page == MenuPage.Home)
         {
-            if (Button("Instrument mix")) Show(MenuPage.Mix);
-            else if (Gameplay == null && Button("Gameplay controls")) ControlsMenu.Start(overlay);
-            else if (Button("Library")) Show(MenuPage.Library);
-            else if (Button("Playback")) Show(MenuPage.Playback);
-            else if (Button("Appearance")) Show(MenuPage.Appearance);
+            bool Link(string name, string label) => overlay.Option(name,true,label+"  ›");
+            if (Link("Instrument mix","Volume")) Show(MenuPage.Mix);
+            else if (Gameplay == null && Link("Gameplay controls","Bindings")) ControlsMenu.Start(overlay);
+            else if (Link("Real Guitar",RealGuitar.Enabled ? StringTuning.Profile : "Set up")) Show(MenuPage.Guitar);
+            else if (Link("Library",CustomLibrary.Value ? "Custom songs" : "Official only")) Show(MenuPage.Library);
+            else if (Link("Playback","Options")) Show(MenuPage.Playback);
+            else if (Link("Appearance","Lyrics")) Show(MenuPage.Appearance);
             else if (Gameplay == null && CustomLibrary.Value && Button("Refresh song library"))
             {
                 try { Catalog.Refresh(); status = ""; } catch (Exception e) { status = e.Message; }
@@ -212,6 +246,18 @@ public sealed class Session : MonoBehaviour
         {
             switch (page)
             {
+                case MenuPage.Tuner:
+                    StringTuning.DrawTuner(overlay,RealGuitar.Pitch);
+                    break;
+                case MenuPage.Strings:
+                    StringTuning.DrawMapping(overlay);
+                    break;
+                case MenuPage.Colors:
+                    GuitarColors.Draw(overlay);
+                    break;
+                case MenuPage.Guitar:
+                    RealGuitar.Draw(overlay);
+                    break;
                 case MenuPage.Mix:
                     for (int i = 0; i < InstrumentMix.Names.Length; i++)
                     {
@@ -221,7 +267,7 @@ public sealed class Session : MonoBehaviour
                     }
                     break;
                 case MenuPage.Library:
-                    if (Gameplay == null && Button("Custom songs   " + (CustomLibrary.Value ? "On" : "Off")))
+                    if (Gameplay == null && overlay.Option("Custom songs",true,CustomLibrary.Value ? "On" : "Off"))
                         Catalog.SetEnabled(!CustomLibrary.Value);
                     Toggle("Hide custom songs in Tour", HideTour);
                     Toggle("Show authored difficulties", ShowDifficulties);
@@ -233,11 +279,8 @@ public sealed class Session : MonoBehaviour
                 case MenuPage.Playback:
                     Toggle("Menu previews", Previews);
                     if (!Previews.Value) StopPreview();
-                    if (Button("Preview volume · " + PreviewLevel.Value + "%"))
-                    {
-                        PreviewLevel.Value = PreviewLevel.Value >= 100 ? 0 : Math.Min(100, PreviewLevel.Value + 20);
+                    if (Adjust("Preview volume",PreviewLevel,5,0,100))
                         playing?.SetVolume(PreviewLevel.Value / 100f);
-                    }
                     Toggle("Miss sounds", MissSounds);
                     Toggle("Keyboard guitar · all taps", SoloSettings.KeyboardTaps);
                     Toggle("Mute instrument on miss", SoloSettings.MissMute);
@@ -247,12 +290,12 @@ public sealed class Session : MonoBehaviour
                     break;
                 case MenuPage.Appearance:
                     Toggle("Show lyrics", Lyrics);
-                    if (Button("Lyric height · " + LyricHeight.Value + "%")) LyricHeight.Value = (LyricHeight.Value + 10) % 90;
-                    if (Button("Lyric horizontal offset · " + LyricSide.Value + "%")) LyricSide.Value = LyricSide.Value >= 40 ? -40 : LyricSide.Value + 10;
-                    if (Button("Lyric text size · " + LyricSize.Value)) LyricSize.Value = LyricSize.Value >= 42 ? 18 : LyricSize.Value + 4;
+                    Adjust("Lyric height",LyricHeight,1,0,85);
+                    Adjust("Lyric horizontal offset",LyricSide,1,-40,40);
+                    Adjust("Lyric text size",LyricSize,2,14,60,"");
                     break;
             }
-            if (Button("Back")) Show(MenuPage.Home);
+            if (Button("Back")) BackPage();
         }
         if (overlay.End()) MenuFrames++;
     }

@@ -1,14 +1,14 @@
-import { currentSongFolder } from '../desktop/revisions.mjs'
+import { currentSongFolder } from '../../desktop/revisions.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
-import { addToStereo, peakGain } from '../core/stereo.mjs'
-import { paddedWav } from '../ui/wav.js'
-import { installEditorSong } from '../desktop/editor-install.mjs'
-import { openSong, gameBundle, bundle, title } from '../desktop/library.mjs'
-import { exercise } from '../core/demo.mjs'
+import { addToStereo, peakGain } from '../../core/stereo.mjs'
+import { paddedWav } from '../../ui/wav.js'
+import { installEditorSong } from '../../desktop/editor-install.mjs'
+import { openSong, gameBundle, bundle, title } from '../../desktop/library.mjs'
+import { exercise } from '../../core/demo.mjs'
 
 const buffer = (channels) => ({
   length: channels[0].length,

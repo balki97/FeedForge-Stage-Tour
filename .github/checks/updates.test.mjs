@@ -4,9 +4,9 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { sign, createHash, generateKeyPairSync, constants } from 'node:crypto'
-import { downloadRelease, readRelease, checkRelease, replaceAppImage } from '../desktop/updates.mjs'
+import { downloadRelease, readRelease, checkRelease, replaceAppImage } from '../../desktop/updates.mjs'
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-import { releaseTarget } from '../desktop/release-target.mjs'
+import { releaseTarget } from '../../desktop/release-target.mjs'
 const windows = releaseTarget('win32', 'x64')
 const bytes = Buffer.from('installer fixture')
 const release = {

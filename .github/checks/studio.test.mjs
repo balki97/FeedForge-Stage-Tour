@@ -3,18 +3,18 @@ import assert from 'node:assert/strict'
 import os from 'node:os'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { blank } from '../core/song.mjs'
-import { readIni, readChart } from '../core/chart.mjs'
+import { blank } from '../../core/song.mjs'
+import { readIni, readChart } from '../../core/chart.mjs'
 import {
   getTechniques,
   togglePower,
   editNotes,
   toggleTechnique,
   withTechniques,
-} from '../core/techniques.mjs'
-import { nativeBundle, openSong, exportFolder, saveZip } from '../desktop/library.mjs'
-import { catalogAt, readPac, diagramInfo } from '../desktop/catalog.mjs'
-import { readNative } from '../core/native.mjs'
+} from '../../core/techniques.mjs'
+import { nativeBundle, openSong, exportFolder, saveZip } from '../../desktop/library.mjs'
+import { catalogAt, readPac, diagramInfo } from '../../desktop/catalog.mjs'
+import { readNative } from '../../core/native.mjs'
 import { fixture } from './fixtures.mjs'
 async function scratch(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff-library-'))

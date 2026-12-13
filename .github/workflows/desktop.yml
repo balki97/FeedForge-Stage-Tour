@@ -20,6 +20,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - if: runner.os == 'Windows'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test guitar detection and tuning
+        if: runner.os == 'Windows'
+        run: dotnet run --project .github/checks/guitar -c Release
       - run: npm run package
       - if: runner.os == 'Windows'
         shell: pwsh

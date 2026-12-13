@@ -1,11 +1,11 @@
-import { mixRequest } from '../desktop/instrument-mix.mjs'
+import { mixRequest } from '../../desktop/instrument-mix.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
-import { readGameOptions, saveGameOptions } from '../desktop/game-options.mjs'
-import { gameOptions } from '../core/game-options.mjs'
+import { readGameOptions, saveGameOptions } from '../../desktop/game-options.mjs'
+import { gameOptions } from '../../core/game-options.mjs'
 
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'feedforge-options-'))
@@ -52,7 +52,7 @@ test('saving merges unrelated edits and preserves binding data, comments and rep
 
 test('each desktop setting names a real game option and shares its default', async () => {
   const sources = await Promise.all(['Session', 'SoloSettings'].map(name =>
-    fs.readFile(new URL('../game/' + name + '.cs', import.meta.url), 'utf8')))
+    fs.readFile(new URL('../../game/' + name + '.cs', import.meta.url), 'utf8')))
   const declarations = new Set(sources.join('\n').matchAll(/(?:\.Bind|\bNumber)\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*("[^"]*"|-?\d+|true|false)\s*,/g)
     .map(([, section, key, value]) => JSON.stringify([section, key, JSON.parse(value)])))
   for (const field of gameOptions) {

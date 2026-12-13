@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blank, tracks } from '../core/song.mjs'
-import { exercise } from '../core/demo.mjs'
-import { readChart } from '../core/chart.mjs'
-import { readNative, writeNative } from '../core/native.mjs'
+import { blank, tracks } from '../../core/song.mjs'
+import { exercise } from '../../core/demo.mjs'
+import { readChart } from '../../core/chart.mjs'
+import { readNative, writeNative } from '../../core/native.mjs'
 import { fixture } from './fixtures.mjs'
 
 // Hand laid out independently of the encoder. 480 PPQ, one quarter-note

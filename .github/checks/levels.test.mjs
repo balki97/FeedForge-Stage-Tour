@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blank, difficulties, tracks } from '../core/song.mjs'
-import { getTechniques, copyLevel, toggleTechnique, withTechniques } from '../core/techniques.mjs'
-import { readChart, writeChart } from '../core/chart.mjs'
-import { readMidi, writeMidi } from '../core/midi.mjs'
-import { readNative, writeNative } from '../core/native.mjs'
+import { blank, difficulties, tracks } from '../../core/song.mjs'
+import { getTechniques, copyLevel, toggleTechnique, withTechniques } from '../../core/techniques.mjs'
+import { readChart, writeChart } from '../../core/chart.mjs'
+import { readMidi, writeMidi } from '../../core/midi.mjs'
+import { readNative, writeNative } from '../../core/native.mjs'
 import { fixture } from './fixtures.mjs'
 test('Copying into an empty difficulty keeps techniques independent and protects populated tracks', () => {
   let s = blank()

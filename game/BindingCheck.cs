@@ -115,7 +115,12 @@ internal static class BindingCheck
                 action.Disable();
                 const string kit = "MidiDevice.1-Drumkit.Default";
                 var red = Slot("FourLaneDrums","RedPad",kit);
-                midi = InputSystem.AddDevice("MidiDevice","FeedForgeTestMidi",null);
+                // Stage Tour reads the MIDI identifier as soon as the device is added.
+                midi = InputSystem.AddDevice(new UnityEngine.InputSystem.Layouts.InputDeviceDescription
+                {
+                    deviceClass = "MidiDevice", interfaceName = "MIDI", manufacturer = "FeedForge",
+                    product = "FeedForgeTestMidi", serial = "1", version = "1.0", capabilities = "{}"
+                });
                 InputSystem.EnableDevice(midi);
                 player.SetDevice(midi); player.SetScheme("MidiDevice.Drumkit.Default");
                 var drum = player.Asset.FindAction("FourLaneDrums/RedPad",true);

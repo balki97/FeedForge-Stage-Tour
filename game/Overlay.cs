@@ -6,14 +6,20 @@ using UnityEngine.InputSystem;
 
 namespace FeedForge.StageTour;
 
-internal sealed class Overlay
+internal sealed partial class Overlay
 {
     private readonly Canvas canvas;
     private readonly Image panel, captionPlate;
     private readonly TextMeshProUGUI heading, lyrics, upcoming, detail, context, navigation;
     private readonly List<(Image Surface, Image Stripe, TextMeshProUGUI Label, Image Cap, TextMeshProUGUI Value)> cells = new();
-    private const float Width = 506, Left = 24, Top = 28, ListTop = 78, RowHeight = 32;
+    private const float Width = 510, Left = 24, Top = 20, Header = 75, RowHeight = 32;
+    private float listTop;
+    private Vector2 pointer;
+    private readonly Image detailPlate;
+    private readonly Image[] playingLanes = new Image[5];
+    private readonly TextMeshProUGUI close;
     private int row, selected;
+    private readonly HashSet<int> labels = new();
     private bool confirm;
     private float scale;
     internal Overlay()
@@ -22,14 +28,22 @@ internal sealed class Overlay
         UnityEngine.Object.DontDestroyOnLoad(root);
         canvas = root.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 32000;
         panel = Child("Menu background", root.transform).AddComponent<Image>();
-        panel.color = new Color(.045f, .055f, .065f, .98f); panel.raycastTarget = false;
+        panel.color = new Color(.067f, .071f, .082f, .985f); panel.raycastTarget = false;
+        var accent = Box("Accent",panel.transform);
+        accent.color = TextColor("#BCE7F7");
+        Place(accent.rectTransform,0,0,Width,2);
+        try { AddBrand(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("Menu icon: " + e.Message); }
+        close = Label("Close menu",panel.transform,13);
+        close.alignment = TextAlignmentOptions.MidlineRight;
+        Place(close.rectTransform,Width-100,12,82,28);
         heading = Label("FeedForge Stage Tour", panel.transform, 20); heading.text = "FeedForge Stage Tour";
         heading.fontStyle = FontStyles.Bold;
         context = Label("Current layout", panel.transform, 14);
         context.color = new Color(.66f, .77f, .82f);
         navigation = Label("Navigation", panel.transform, 13);
         navigation.color = context.color;
-        navigation.text = "↑ ↓   Navigate       Enter   Select       Esc   Back";
+        navigation.text = "↑ ↓   Move          ← →   Adjust          Enter   Select          Esc   Back";
         captionPlate = Child("Caption background", root.transform).AddComponent<Image>();
         captionPlate.color = new Color(.024f, .03f, .043f, .88f); captionPlate.raycastTarget = false;
         upcoming = Label("Phrase", captionPlate.transform, 26);
@@ -39,8 +53,32 @@ internal sealed class Overlay
         upcoming.color = new Color(.66f, .70f, .74f);
         heading.color = TextColor(Session.HeadingColor.Value);
         lyrics.color = TextColor(Session.LyricColor.Value);
-        detail = Label("Library status", root.transform, 18);
+        detailPlate = Box("Status background",root.transform);
+        detailPlate.color = new Color(.045f,.05f,.065f,.92f);
+        detail = Label("Status", detailPlate.transform, 15);
+        for (int i = 0; i < playingLanes.Length; i++)
+            playingLanes[i] = Rect(detailPlate.transform,"String "+(i+1),"#333940",12+42*i,9,38,4);
+        panel.transform.SetAsLastSibling();
     }
+    private void AddBrand()
+    {
+        using var stream = typeof(Overlay).Assembly.GetManifestResourceStream("FeedForge.Icon.rgba");
+        if (stream == null) return;
+        using var reader = new BinaryReader(stream);
+        var bytes = reader.ReadBytes((int)stream.Length);
+        var logo = Child("FeedForge",panel.transform).AddComponent<RawImage>();
+        logo.texture = Session.Texture(96,96,bytes);
+        logo.raycastTarget = false;
+        Place(logo.rectTransform,14,14,46,46);
+    }
+
+    private static Image Box(string title, Transform parent)
+    {
+        var image = Child(title,parent).AddComponent<Image>();
+        image.raycastTarget = false;
+        return image;
+    }
+
     private static GameObject Child(string name, Transform parent)
     {
         var item = new GameObject(name, new[] { Il2CppType.Of<RectTransform>() });
@@ -71,10 +109,12 @@ internal sealed class Overlay
         canvas.scaleFactor = scale;
         float w = Screen.width / scale, h = Screen.height / scale;
         panel.gameObject.SetActive(open);
-        Place(heading.rectTransform, 18, 8, Width - 36, 38);
-        Place(context.rectTransform, 19, 43, Width - 38, 30);
+        listTop = Header;
+        showStrings = showTuner = false;
+        Place(heading.rectTransform, 72, 9, Width - 165, 31);
+        Place(context.rectTransform, 72, 36, Width - 84, 28);
         string subtitle = status.Length == 0 ? "Game tools" : status;
-        if (context.text != subtitle) context.text = subtitle;
+        if (open && context.text != subtitle) context.text = subtitle;
         bool visible = words.Length > 0;
         if (captionPlate.gameObject.activeSelf != visible) captionPlate.gameObject.SetActive(visible);
         if (visible && captionLayout != (words, size, x, y, w, h))
@@ -92,16 +132,49 @@ internal sealed class Overlay
             Place(lyrics.rectTransform, 16, 8, width, height);
         }
         if (visible && lyrics.maxVisibleCharacters != sung) lyrics.maxVisibleCharacters = sung;
-        detail.gameObject.SetActive(!open && status.Length > 0);
-        if (status.Length > 0) { Place(detail.rectTransform, 25, h - 62, w - 50, 42); if (detail.text != status) detail.text = status; }
+        bool showDetail = !open && status.Length > 0;
+        detailPlate.gameObject.SetActive(showDetail);
+        if (showDetail)
+        {
+            bool playing = Session.Gameplay != null;
+            for (int i = 0; i < playingLanes.Length; i++)
+            {
+                var lane = playingLanes[i];
+                lane.gameObject.SetActive(playing);
+                if (playing) lane.color = i == RealGuitar.ActiveLane ? TextColor(GuitarColors.Hex(i)) : TextColor("#424950");
+            }
+            float width = playing ? 230 : Math.Min(w-40,Mathf.Ceil(detail.GetPreferredValues(status).x)+30);
+            float inset = playing ? 13 : 0;
+            float height = Mathf.Ceil(detail.GetPreferredValues(status,width-24,float.PositiveInfinity).y)+18+inset;
+            Place(detailPlate.rectTransform,18,h-height-18,width,height);
+            Place(detail.rectTransform,12,inset,width-24,height-inset);
+            if (detail.text != status) detail.text = status;
+        }
         if (open)
         {
             var keys = Keyboard.current; var pad = Gamepad.current;
+            var mouse = Mouse.current;
+            var pos = mouse == null ? Vector2.zero : mouse.position.ReadValue();
+            pointer = new Vector2(pos.x/scale-Left,(Screen.height-pos.y)/scale-Top);
+            bool overClose = pointer.x >= Width-100 && pointer.x < Width && pointer.y >= 5 && pointer.y < 38;
+            close.text = Session.Shortcut + "   Close";
+            close.color = overClose ? Color.white : TextColor("#A8AFB7");
+            if (overClose && mouse?.leftButton.wasPressedThisFrame == true)
+            {
+                Session.CloseMenu();
+                panel.gameObject.SetActive(false);
+                return;
+            }
             int total = Math.Max(1, row);
-            if (keys?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true) selected = (selected + 1) % total;
-            if (keys?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true) selected = (selected + total - 1) % total;
+            int move = keys?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 :
+                keys?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true ? -1 : 0;
+            if (move != 0 && labels.Count < total)
+            {
+                do { selected = (selected + move + total) % total; } while (labels.Contains(selected));
+            }
             confirm = keys?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true;
         }
+        labels.Clear();
         row = 0;
     }
     internal void Title(string title) { if (heading.text != title) heading.text = title; }
@@ -109,25 +182,24 @@ internal sealed class Overlay
     internal Color HeadingTint => heading.color;
     internal string MenuText => string.Join(" ", cells.Take(row).Select(c => c.Label.text + " " + c.Value.text));
     internal void ResetSelection() { selected = 0; confirm = false; }
-    internal void Line(string text)
+    internal void Line(string text, string value = "", string lane = "")
     {
-        DrawRow(text, "", "", false);
+        DrawRow(text, value, lane, false);
     }
     private void DrawRow(string name, string value, string lane, bool selectable)
     {
         int i = row++;
+        bool over = selectable && pointer.x >= 12 && pointer.x < Width-12 &&
+                    pointer.y >= listTop+i*RowHeight && pointer.y < listTop+(i+1)*RowHeight;
+        if (!selectable) labels.Add(i);
         if (i == cells.Count)
         {
-            Image Box(string title, Transform parent)
-            {
-                var image = Child(title, parent).AddComponent<Image>(); image.raycastTarget = false; return image;
-            }
             var surface = Box("Option", panel.transform);
             var stripe = Box("Lane", surface.transform);
             var label = Label("Action", surface.transform, 16);
             var cap = Box("Binding", surface.transform);
             var key = Label("Value", cap.transform, 15); key.alignment = TextAlignmentOptions.Center;
-            Place(surface.rectTransform, 10, ListTop + i * RowHeight, Width - 20, RowHeight - 2);
+
             Place(stripe.rectTransform, 0, 4, 4, RowHeight - 10);
             Place(cap.rectTransform, Width - 194, 3, 155, RowHeight - 8);
             Place(key.rectTransform, 2, 0, 151, RowHeight - 8);
@@ -135,11 +207,17 @@ internal sealed class Overlay
         }
         var cell = cells[i];
         bool active = selectable && selected == i;
+        Place(cell.Surface.rectTransform,12,listTop+i*RowHeight,Width-24,RowHeight-2);
         cell.Surface.gameObject.SetActive(true);
-        cell.Surface.color = active ? new Color(.16f,.24f,.28f) : new Color(.095f,.11f,.13f);
+        cell.Surface.color = active ? TextColor("#243941") : over ? TextColor("#282D33") :
+            selectable ? TextColor("#1C1E22") : Color.clear;
+        cell.Label.color = selectable ? Color.white : TextColor("#B8C2CB");
+        cell.Label.fontSize = selectable ? 16 : 14;
         cell.Stripe.color = lane.Length > 0 ? TextColor(lane) : active ? TextColor("#BCE7F7") : Color.clear;
         cell.Cap.gameObject.SetActive(value.Length > 0);
-        cell.Cap.color = new Color(.18f,.21f,.24f);
+        cell.Cap.color = value == "On" ? TextColor("#193A31") : active ? TextColor("#35515B") : TextColor("#292C32");
+        cell.Value.color = value == "On" ? TextColor("#82E6B7") : value == "Off" ? TextColor("#A8AFB7") :
+            lane.Length > 0 ? TextColor(lane) : active ? TextColor("#BCE7F7") : Color.white;
         Place(cell.Label.rectTransform, 13, 0, value.Length > 0 ? Width - 210 : Width - 51, RowHeight - 2);
         if (cell.Label.text != name) cell.Label.text = name;
         if (cell.Value.text != value) cell.Value.text = value;
@@ -150,27 +228,32 @@ internal sealed class Overlay
         DrawRow(name, value, lane, true);
         if (confirmWithDevice && confirm && i == selected) return true;
         if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return false;
-        var pt = Mouse.current.position.ReadValue();
-        float x = pt.x / scale, y = (Screen.height - pt.y) / scale;
-        bool hit = x >= Left + 10 && x < Left + Width - 10 && y >= Top + ListTop + i * RowHeight && y < Top + ListTop + (i + 1) * RowHeight;
+        bool hit = pointer.x >= 12 && pointer.x < Width-12 &&
+            pointer.y >= listTop+i*RowHeight && pointer.y < listTop+(i+1)*RowHeight;
         if (hit) selected = i;
         return hit;
     }
-    internal int Level(string name,int value, string unit = "%")
+    internal int Level(string name,int value, string unit = "%") =>
+        5 * Adjust(name,value + unit);
+
+    internal int Adjust(string name,string value,string color = "")
     {
         int index = row;
-        if (Option(name, false, "−     " + value + unit + "     +"))
-            return Mouse.current.position.ReadValue().x / scale < Left + Width - 110 ? -5 : 5;
+        if (Option(name, false, "‹   " + value + "   ›", color))
+            return pointer.x < Width - 182 ? 0 : pointer.x < Width - 105 ? -1 : 1;
         if (index != selected) return 0;
-        if (Keyboard.current?.leftArrowKey.wasPressedThisFrame == true || Gamepad.current?.dpad.left.wasPressedThisFrame == true) return -5;
-        if (Keyboard.current?.rightArrowKey.wasPressedThisFrame == true || Gamepad.current?.dpad.right.wasPressedThisFrame == true) return 5;
+        if (confirm) return 1;
+        if (Keyboard.current?.leftArrowKey.wasPressedThisFrame == true || Gamepad.current?.dpad.left.wasPressedThisFrame == true) return -1;
+        if (Keyboard.current?.rightArrowKey.wasPressedThisFrame == true || Gamepad.current?.dpad.right.wasPressedThisFrame == true) return 1;
         return 0;
     }
     internal bool End()
     {
         for (int i = row; i < cells.Count; i++) cells[i].Surface.gameObject.SetActive(false);
-        Place(navigation.rectTransform, 18, ListTop + row * RowHeight + 3, Width - 36, 25);
-        Place(panel.rectTransform, Left, Top, Width, ListTop + 34 + row * RowHeight);
+        if (stringStrip != null) stringStrip.gameObject.SetActive(showStrings);
+        if (tunerStrip != null) tunerStrip.gameObject.SetActive(showTuner);
+        Place(navigation.rectTransform, 18, listTop + row * RowHeight + 3, Width - 36, 25);
+        Place(panel.rectTransform, Left, Top, Width, listTop + 34 + row * RowHeight);
         return row > 0 && cells[0].Label.isActiveAndEnabled;
     }
 }

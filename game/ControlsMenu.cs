@@ -195,12 +195,16 @@ internal static class ControlsMenu
                 }
                 foreach (var item in rows.Skip(page * PageSize).Take(PageSize))
                 {
-                    if (overlay.Option(item.Label, true, Label(GameplayBindings.Current(item)), item.Action switch
+                    int lane = item.Action switch
                     {
-                        "Green" or "GreenPad" or "Lane1" => "#60C797", "Red" or "RedPad" or "Lane2" => "#F47775",
-                        "Yellow" or "YellowPad" or "Lane3" => "#F2CB68", "Blue" or "BluePad" or "Lane4" => "#72ABF4",
-                        "Orange" or "Kick" or "Lane5" => "#EE9A62", _ => ""
-                    }))
+                        "Green" or "GreenPad" or "Lane1" => 0, "Red" or "RedPad" or "Lane2" => 1,
+                        "Yellow" or "YellowPad" or "Lane3" => 2, "Blue" or "BluePad" or "Lane4" => 3,
+                        "Orange" or "Kick" or "Lane5" => 4, _ => -1
+                    };
+                    bool guitar = map == "FiveFretGuitar" && lane >= 0;
+                    string stripe = lane < 0 ? "" : GuitarColors.Hex(lane,guitar);
+                    string label = guitar ? $"Lane {lane+1}   ·   {GuitarColors.Name(lane)}" : item.Label;
+                    if (overlay.Option(label,true,Label(GameplayBindings.Current(item)),stripe))
                     { slot = item; Go(View.Edit,overlay); return; }
                 }
                 if (page > 0 && Button("Previous page")) { page--; overlay.ResetSelection(); return; }

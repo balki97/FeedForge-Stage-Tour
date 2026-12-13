@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { blank, clock, bars, snap, changeNote, exportErrors } from '../core/song.mjs'
-import { readChart, writeChart, ini, readIni } from '../core/chart.mjs'
-import { readMidi, writeMidi } from '../core/midi.mjs'
+import { blank, clock, bars, snap, changeNote, exportErrors } from '../../core/song.mjs'
+import { readChart, writeChart, ini, readIni } from '../../core/chart.mjs'
+import { readMidi, writeMidi } from '../../core/midi.mjs'
 import { fixture } from './fixtures.mjs'
 const chart =
   '[Song]\n{\nName = "Song A"\nResolution = 480\nOffset = 0.123\n}\n[SyncTrack]\n{\n0 = TS 3 3\n0 = B 120000\n480 = B 60000\n}\n[ExpertSingle]\n{\n0 = N 3 126\n0 = N 6 0\n0 = S 2 240\n480 = N 7 0\n}\n[ExpertDrums]\n{\n0 = N 1 0\n0 = N 34 0\n}\n[Unknown]\n{\n11 = ABC 14\n}'
@@ -77,8 +77,8 @@ test('Export validates playable charts and accepts split recordings for conversi
   assert.deepEqual(exportErrors(song, ['song.wav']), [])
 })
 
-import { bundle } from '../desktop/library.mjs'
-import { paddedWav } from '../ui/wav.js'
+import { bundle } from '../../desktop/library.mjs'
+import { paddedWav } from '../../ui/wav.js'
 test('Positive delay becomes a single accurate lead-in for Stage Tour only', () => {
   for (const src of [fixture(), readChart(chart)]) {
     const s = src.song

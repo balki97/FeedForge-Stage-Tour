@@ -1,7 +1,7 @@
 import midi from 'midi-file'
-import { exercise } from '../core/demo.mjs'
-import { readMidi } from '../core/midi.mjs'
-import { bundle, exportFolder } from '../desktop/library.mjs'
+import { exercise } from '../../core/demo.mjs'
+import { readMidi } from '../../core/midi.mjs'
+import { bundle, exportFolder } from '../../desktop/library.mjs'
 import fs from 'node:fs/promises'
 export function fixture() {
   const track = (text, body) => [

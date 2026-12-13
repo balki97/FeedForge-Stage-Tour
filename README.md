@@ -20,6 +20,8 @@ The editor runs on **Windows, macOS (Apple silicon and Intel), and Linux x64**. 
 
 ## Inside Stage Tour
 
+**Already using FeedForge?** Close Stage Tour, update the app, then choose **Game tools → Update game tools** to get the new F9 menu. [See the setup guide](https://feedforge.org/stage-tour/how-to-play#menu).
+
 Press **F9** for FeedForge. Open **Instrument mix** during a song to balance guitar, bass, drums and vocals when the recording has separate stems. **Library** controls song grouping, generated difficulties and Tour availability.
 
 ![FeedForge's F9 menu in Stage Tour, showing the instrument mix, gameplay controls and library refresh](docs/images/f9-menu.webp)
@@ -29,6 +31,21 @@ Press **F9** for FeedForge. Open **Instrument mix** during a song to balance gui
 From the game's main menu, open **F9 → Gameplay controls**, choose your layout and instrument, then select the action to change. The lane colors follow the highway and the keycaps show the current assignment. Test a chord, change a single binding or restore its original input. Supported layouts include keyboard, mouse buttons on keyboard layouts, gamepad and MIDI drums.
 
 ![Five-fret guitar bindings in the game with five colored frets, keycaps and separate strum alternatives](docs/images/gameplay-controls.webp)
+
+### Real Guitar (experimental)
+
+<p>
+  <img src="docs/images/real-guitar.webp" width="48%" alt="Real Guitar with the five open strings and input level">
+  <img src="docs/images/tuner.webp" width="48%" alt="Guitar tuner showing an open D string in tune">
+</p>
+
+On Windows, connect a guitar to Focusrite USB input 1 or 2, then open **F9 → Real Guitar**. Choose the input and turn the mode on. Use **Tuner and tuning** to select a 6-, 7- or 8-string guitar and a tuning such as Drop D. Check one open string at a time. Left and right change the target notes. A separate 4-, 5- or 6-string bass tuner is available.
+
+In **Assign strings**, choose five open strings. String 1 is the thinnest. **Lane colors** changes the five game colors the next time you load a song.
+
+Pick each string with the menu open. Its tile should flash once, then stay tinted while the string rings. The white mark on the input meter shows the minimum level. Start with **Balanced** and **−80 dB**. Try **Strong** if a ringing string triggers another lane, or **Light** if soft picks get missed. If the meter stays below the mark when you pick, lower **Minimum level**.
+
+Choose solo five-fret lead in **Practice** or **Quick Play**. Pick once per note and let sustains ring. Each new pick takes over from the last string. **Show live stats** displays picks, repeats, hits, extra strums, sustain ticks and score. The detector follows one pitch at a time. Chords and very fast overlapping runs can confuse it.
 
 ### Tune playback and appearance
 
