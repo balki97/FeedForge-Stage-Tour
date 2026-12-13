@@ -15,11 +15,76 @@ internal static class MixConnection
 
     internal static void Start()
     {
+        var directory = Path.Combine(Paths.GameRootPath, "FeedForge");
+        if (File.Exists(Path.Combine(directory, ".unix-editor")))
+        {
+            _ = ServeFiles(directory, stopping.Token);
+            return;
+        }
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Paths.GameRootPath)).ToLowerInvariant();
         string id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root))).ToLowerInvariant()[..24];
         _ = Serve("feedforge-stage-mix-" + id, stopping.Token);
     }
     internal static void Stop() => stopping.Cancel();
+
+    private static async Task<byte[]> Dispatch(byte[] data, CancellationToken token)
+    {
+        if (data[0] > 15 || data.Skip(1).Any(v => v > 100)) throw new InvalidDataException("Invalid mixer request.");
+        var reply = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var cancel = token.Register(() => reply.TrySetCanceled());
+        pending.Enqueue((data, reply));
+        return await reply.Task.ConfigureAwait(false);
+    }
+
+    private static async Task ServeFiles(string dir, CancellationToken stop)
+    {
+        var active = Path.Combine(dir, ".mix-active");
+        var request = Path.Combine(dir, ".mix-request");
+        var response = Path.Combine(dir, ".mix-reply");
+        long next = 0;
+        try
+        {
+            await Task.Delay(1, stop).ConfigureAwait(false);
+            File.Delete(request);
+            File.Delete(active);
+            using (File.Open(active, FileMode.CreateNew, FileAccess.Write)) { }
+            while (!stop.IsCancellationRequested)
+            {
+                if (Environment.TickCount64 >= next)
+                {
+                    File.SetLastWriteTimeUtc(active, DateTime.UtcNow);
+                    next = Environment.TickCount64 + 3000;
+                }
+                await Task.Delay(90, stop).ConfigureAwait(false);
+                if (!File.Exists(request)) continue;
+                try
+                {
+                    var info = new FileInfo(request);
+                    if (info.Length != 21 || (DateTime.UtcNow - info.LastWriteTimeUtc).Duration().TotalSeconds > 4)
+                    { File.Delete(request); continue; }
+                    var packet = File.ReadAllBytes(request);
+                    File.Delete(request);
+                    if (packet.Length != 21) continue;
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                    timeout.CancelAfter(TimeSpan.FromSeconds(3));
+                    var levels = await Dispatch(packet[16..], timeout.Token);
+                    var temp = response + "." + Guid.NewGuid().ToString("N");
+                    try
+                    {
+                        File.WriteAllBytes(temp, packet[..16].Concat(levels).ToArray());
+                        File.Move(temp, response, true);
+                    }
+                    finally { File.Delete(temp); }
+                }
+                catch (IOException) { /* A client can close or replace its request while we poll. */ }
+                catch (InvalidDataException) { }
+                catch (OperationCanceledException) when (!stop.IsCancellationRequested) { }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { Plugin.Logger.LogWarning("Desktop mixer: " + e.Message); }
+        finally { try { File.Delete(active); } catch (IOException) { } }
+    }
     private static async Task Serve(string name, CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
@@ -39,10 +104,7 @@ internal static class MixConnection
                     offset += n;
                 }
                 if (data[0] > 15 || data.Skip(1).Any(v => v > 100)) continue;
-                var reply = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-                using var cancel = timeout.Token.Register(() => reply.TrySetCanceled());
-                pending.Enqueue((data, reply));
-                await pipe.WriteAsync(await reply.Task, timeout.Token);
+                await pipe.WriteAsync(await Dispatch(data, timeout.Token), timeout.Token);
             }
             catch (OperationCanceledException) { }
             catch (IOException) { if (!stop.IsCancellationRequested) await Task.Delay(100).ConfigureAwait(false); }

@@ -1,11 +1,13 @@
-# FeedForge Stage Tour 1.0.6
+# FeedForge Stage Tour 1.0.7
 
-## See which notes to strum
+## Install songs and Game tools on Linux and Mac
 
-The five-fret editor now uses the same note rules as Stage Tour export. A colored ring with a dark center is a strum, a white center is a HOPO and a square marked T is a tap. The toolbar shows a key, and hovering over a note shows its type.
+**Game tools** and **Add to game** are now available on every desktop build. Open a song ZIP, choose **Add to game** and approve first-time setup with Stage Tour closed.
 
-- Automatic hammer-ons and pull-offs now appear in the editor. Adding or removing a note recalculates the following attack, even across the edge of the screen.
-- On editable .chart tracks, choose Flip HOPO / strum and click a note to reverse its normal behavior. A fast run can now visibly switch back to a strum. Use the hand tool to toggle a tap.
-- The preview respects chord timing, open notes, song-specific HOPO thresholds, MIDI modifiers and imported Stage Tour note types.
+- **Linux x64** detects native Stage Tour and the Windows game under Proton. Use **Copy launch option** in Game tools and paste it into the game’s Steam launch options before starting.
+- **Mac** users with a working Windows game in CrossOver or Wine can select its folder. Set winhttp to Native, then Builtin in that bottle. Stage Tour has no native macOS build.
+- **Windows** users can update the game plugin from Game tools with the game closed. Existing charts and other plugins stay in place.
 
-Update the desktop app and reopen your chart. Existing installs of the 1.0.5 game tools can stay in place. To see the chart as authored, turn off any in-game modifiers that force all taps or all strums.
+Press **F9** in the game. Linux and Mac also have a **Check connection** button in Game tools. Native Linux Real Guitar input uses PulseAudio or PipeWire’s Pulse server. Proton and Wine use the devices available inside the Windows environment.
+
+[Setup guide and troubleshooting](https://github.com/balki97/FeedForge-Stage-Tour/blob/main/docs/FIRST-SONG.md#play-it-in-stage-tour)

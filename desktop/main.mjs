@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import path from 'node:path'
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -23,16 +23,16 @@ import {
 import { catalogAt, reference } from './catalog.mjs'
 import { interpreter, split } from './stems.mjs'
 import { discover, prepareFile, installPrepared, inputExtensions } from './batch.mjs'
-import { detectGames } from './game-paths.mjs'
+import { detectGames, loaderAt, launchPlan, launchHelp } from './game-paths.mjs'
 import { installEditorSong } from './editor-install.mjs'
-import { liveMix, mixFields } from './instrument-mix.mjs'
+import { liveMix, mixFields, pluginActive } from './instrument-mix.mjs'
 import { readGameOptions, saveGameOptions } from './game-options.mjs'
-import { setupHost } from './game-setup.mjs'
+import { setupHost, hostStatus, installPlugin, pluginFile } from './game-setup.mjs'
 import { audioGroups } from '../core/game-media.mjs'
 import { openStock } from './stock.mjs'
 import { migratePreferences } from './preferences.mjs'
 import { createUpdater } from './updates.mjs'
-import { SongLinks, describeLinks, linkedSong, localRecording, loaderAt, preview } from './recordings.mjs'
+import { SongLinks, describeLinks, linkedSong, localRecording, preview } from './recordings.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const smoke = process.argv.includes('--smoke')
 if (smoke)
@@ -41,15 +41,14 @@ if (smoke)
       console.error('Desktop self-test timed out.')
       app.exit(1)
     },
-    (process.env.FEEDFORGE_TEST_LIBRARY || process.env.FEEDFORGE_TEST_MIX_GAME) ? 120000 : 30000,
+    (process.env.FEEDFORGE_TEST_LIBRARY || process.env.FEEDFORGE_TEST_MIX_GAME || process.env.FEEDFORGE_CAPTURE_GUIDE) ? 240000 : 90000,
   ).unref()
 app.setName('FeedForge Stage Tour')
 app.setPath(
   'userData',
   path.join(app.getPath('appData'), smoke ? 'FeedForge Stage Tour QA' : 'FeedForge Stage Tour'),
 )
-const gamePlatform = process.platform === 'win32' && process.arch === 'x64'
-if (gamePlatform) app.setAppUserModelId('org.feedforge.stagetour')
+if (process.platform === 'win32') app.setAppUserModelId('org.feedforge.stagetour')
 let window,
   source,
   assets = new Map(),
@@ -127,10 +126,8 @@ let batchPlan = [],
   batchPending,
   batchActive = false,
   batchWorking = false
-let installations
-const detect = () => (installations ??= detectGames())
+const detect = () => smoke ? [] : detectGames()
 async function gameDestination() {
-  if (!gamePlatform) return null
   const saved = await readSetting(gamePreference)
   const previous = (await readSetting(librarySettings))?.path
   const root =
@@ -147,7 +144,6 @@ async function gameDestination() {
   return found.length === 1 ? loaderAt(found[0].root) : null
 }
 async function chooseGame() {
-  if (!gamePlatform) throw Error("Game integration requires Stage Tour on Windows x64.")
   if (batchActive) throw Error('Finish the current batch first.')
   let p
   const found = await detect()
@@ -168,12 +164,23 @@ async function chooseGame() {
   })
   if (!p) return
   const g = await loaderAt(p)
-  if (!g) throw Error('Choose the installation folder containing StageTour.exe or ProjectRebirth.exe.')
+  if (!g) throw Error(process.platform === 'linux'
+    ? 'Choose the game folder containing StageTour for Linux or StageTour.exe for Proton. If both exist, verify your active build in Steam.'
+    : 'Choose the game folder containing StageTour.exe or ProjectRebirth.exe.')
   await fs.writeFile(gamePreference, JSON.stringify(p))
   return g
 }
 async function requireClosedGame(root, runningMessage = 'Close Stage Tour and try again.') {
-  if (process.platform !== 'win32') return
+  if (process.platform !== 'win32') {
+    if (await pluginActive(root)) throw Error(runningMessage)
+    const { stdout } = await promisify(execFile)('/bin/ps', ['-ax', '-o', 'comm='], {
+      timeout: 10000, maxBuffer: 16 * 1024 * 1024,
+    })
+    if (stdout.split('\n').some(line =>
+      /(?:^|[\\/\s"])(?:StageTour|ProjectRebirth)(?:\.exe|\.x86_64)?(?:$|\s|")/i.test(line.trim())))
+      throw Error(runningMessage)
+    return
+  }
   const { stdout } = await promisify(execFile)(
     'powershell.exe',
     [
@@ -200,53 +207,71 @@ async function removeGameSupport() {
   })
   if (answer.response !== 1) return
   await requireClosedGame(target.root)
-  await fs.rm(path.join(target.root, 'BepInEx', 'plugins', 'FeedForge.StageTour.dll'), { force: true })
+  await fs.rm(pluginFile(target.root), { force: true })
+  if (target.mode !== 'windows')
+    for (const name of ['.unix-editor', '.mix-active', '.mix-request', '.mix-reply'])
+      await fs.rm(path.join(target.root, 'FeedForge', name), { force: true })
 }
-async function installGameSupport() {
+const bundledPlugin = app.isPackaged
+  ? path.join(process.resourcesPath, 'FeedForge.StageTour.dll')
+  : path.join(here, '../resources/windows-x64/FeedForge.StageTour.dll')
+
+async function copyLaunchOption(root) {
   const target = await gameDestination()
-  if (!target) throw Error('Choose the Stage Tour game folder first.')
-  const root = target.root,
-    core = path.join(root, 'BepInEx', 'core', 'BepInEx.Unity.IL2CPP.dll')
+  if (target?.root !== root || !target.launchOption) throw Error('Check the selected game folder.')
+  clipboard.writeText(target.launchOption)
+}
+
+async function installGameSupport(expectedRoot) {
+  const target = await gameDestination()
+  if (!target || (expectedRoot && target.root !== expectedRoot)) throw Error('Choose the Stage Tour game folder first.')
+  const { root, mode, launchOption } = target
   await requireClosedGame(root)
-  const hasRuntime = (await fs.stat(core).catch(() => null))?.isFile()
+  const host = await hostStatus(target)
+  if (host.error) throw Error(host.error)
+  const runtime = mode === 'linux' ? 'Linux x64' : 'Windows x64'
   const choice = await dialog.showMessageBox(window, {
     type: 'question',
-    buttons: [hasRuntime ? 'Set up playback' : 'Download and set up', 'Cancel'],
+    buttons: [host.ready ? 'Set up playback' : 'Download and set up', 'Cancel'],
     cancelId: 1,
     message: 'Install the Stage Tour game tools?',
-    detail: hasRuntime
+    detail: host.ready
       ? 'FeedForge will install its playback plugin in your existing BepInEx installation at ' + root + '.'
-      : 'FeedForge will download and verify the 33 MiB Windows x64 BepInEx runtime and install playback support in ' + root + '.',
+      : 'FeedForge will download and verify BepInEx for ' + runtime + ' and install playback support in ' + root + '.',
   })
   if (choice.response !== 0) return
-  if (!hasRuntime) await setupHost(root)
-  const file = app.isPackaged
-    ? path.join(process.resourcesPath, 'FeedForge.StageTour.dll')
-    : path.join(here, '../resources/windows-x64/FeedForge.StageTour.dll')
-  const dir = path.join(root, 'BepInEx', 'plugins')
-  await fs.mkdir(dir, { recursive: true })
-  const targetFile = path.join(dir, 'FeedForge.StageTour.dll'),
-    tmp = targetFile + '.' + process.pid + '.tmp'
-  try {
-    await fs.copyFile(file, tmp)
-    await fs.rename(tmp, targetFile)
-  } finally {
-    await fs.rm(tmp, { force: true })
+  const recheck = async () => {
+    const current = await loaderAt(root)
+    if (current?.mode !== mode) throw Error('The game build changed. Choose the installation again.')
+    await requireClosedGame(root)
   }
-  await fs.mkdir(target.folder, { recursive: true })
-  return targetFile
+  if (!host.ready) await setupHost(root, mode, fetch, recheck)
+  await recheck()
+  const dest = await installPlugin(target, bundledPlugin)
+  if (mode !== 'windows' && !smoke) {
+    const result = await dialog.showMessageBox(window, {
+      type: 'info', message: 'Finish setting up F9 in Stage Tour',
+      detail: launchHelp(target) + (launchOption ? '\n\n' + launchOption : ''),
+      buttons: launchOption ? ['Copy launch option', 'Done'] : ['Done'],
+      cancelId: launchOption ? 1 : 0,
+    })
+    if (launchOption && result.response === 0) clipboard.writeText(launchOption)
+  }
+  return dest
 }
 async function locations() {
   const loader = await gameDestination()
-  if (loader?.installed) {
-    const file = app.isPackaged
-      ? path.join(process.resourcesPath, 'FeedForge.StageTour.dll')
-      : path.join(here, '../resources/windows-x64/FeedForge.StageTour.dll')
-    const current = await fs
-      .readFile(path.join(loader.root, 'BepInEx', 'plugins', 'FeedForge.StageTour.dll'))
-      .catch(() => null)
-    loader.installed = current?.equals(await fs.readFile(file)) ?? false
-    loader.updateAvailable = !!current && !loader.installed
+  if (loader) {
+    const host = await hostStatus(loader)
+    loader.active = loader.mode !== 'windows' && await pluginActive(loader.root)
+    loader.help = launchHelp(loader)
+    loader.issue = host.error
+    if (loader.installed) {
+      const current = await fs.readFile(pluginFile(loader.root)).catch(() => null)
+      const bridge = loader.mode === 'windows' || await fs.stat(path.join(loader.root, 'FeedForge', '.unix-editor')).then(s => s.isFile(), () => false)
+      loader.installed = bridge && !!host.ready && !!current && current.equals(await fs.readFile(bundledPlugin))
+      loader.updateAvailable = !!current && !loader.installed
+    }
   }
   return { projectDir, loader, exportDir: await readSetting(batchPreference) }
 }
@@ -260,15 +285,14 @@ async function launchGame(expectedRoot) {
   const target = await gameDestination()
   if (!target || target.root !== expectedRoot) throw Error('Select your Stage Tour installation first.')
   await requireClosedGame(target.root, 'Stage Tour is already running.')
-  for (const name of ['StageTour.exe', 'ProjectRebirth.exe']) {
-    const file = path.join(target.root, name)
-    if (!(await fs.stat(file).catch(() => null))?.isFile()) continue
-    const child = spawn(file, [], { cwd: target.root, detached: true, stdio: 'ignore' })
-    await once(child, 'spawn')
-    child.unref()
-    return
-  }
-  throw Error('The game executable is missing from this installation.')
+  const plan = await launchPlan(target)
+  if (plan.url) return shell.openExternal(plan.url)
+  const env = { ...process.env }
+  if (plan.prefix) env.WINEPREFIX = plan.prefix
+  if (plan.override) env.WINEDLLOVERRIDES = [env.WINEDLLOVERRIDES, plan.override].filter(Boolean).join(';')
+  const child = spawn(plan.command, plan.args, { cwd: target.root, env, detached: true, stdio: 'ignore' })
+  await once(child, 'spawn')
+  child.unref()
 }
 async function writeGameTools(root, changes, expected) {
   const { loader } = await locations()
@@ -635,7 +659,7 @@ async function save(song, mode, padded) {
         loader = (await locations()).loader
       }
       if (!loader) throw Error('The selected Stage Tour installation is no longer available.')
-      if (!loader.installed && !(await installGameSupport())) return
+      if (!loader.installed && !(await installGameSupport(loader.root))) return
       parent = loader.folder
       await fs.mkdir(parent, { recursive: true })
     } else
@@ -726,6 +750,7 @@ app
       browse,
       locations,
       installGameSupport,
+      copyLaunchOption,
       removeGameSupport,
       gameTools,
       launchGame,

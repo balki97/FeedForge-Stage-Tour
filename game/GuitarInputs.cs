@@ -17,15 +17,15 @@ internal static class GuitarInputs
     internal static GuitarEndpoint Selected { get; private set; }
     internal static int Number => input.Value;
     internal static bool Ready => scan == null && Selected != null && Selected.HasInput(Number);
-    internal static string Message => scan != null ? "Looking for Windows recording devices…" :
+    internal static string Message => scan != null ? "Looking for recording devices…" :
         scanError ?? (Selected == null ? (id.Value.Length > 0 ? "Saved input offline · refresh audio interfaces" :
         "Choose an audio interface in Real Guitar") : !Ready ? "Choose an available input channel" : null);
 
     internal static void Configure(ConfigFile file, bool enabled)
     {
-        id = file.Bind("RealGuitar","AudioEndpoint","","Windows recording endpoint ID selected in F9.");
+        id = file.Bind("RealGuitar","AudioEndpoint","","Recording endpoint ID selected in F9.");
         input = file.Bind("RealGuitar","Input",1,new ConfigDescription("Channel on the selected recording device",new AcceptableValueRange<int>(1,256)));
-        migrate = enabled && id.Value.Length == 0;
+        migrate = OperatingSystem.IsWindows() && enabled && id.Value.Length == 0;
         if (enabled) Refresh();
     }
 
@@ -45,7 +45,7 @@ internal static class GuitarInputs
         catch (Exception e)
         {
             devices = Array.Empty<GuitarEndpoint>();
-            scanError = "Can't list audio devices · try Refresh";
+            scanError = OperatingSystem.IsLinux() ? "Check PulseAudio or PipeWire Pulse" : "Can't list audio devices · try Refresh";
             Plugin.Logger.LogWarning("Audio devices: " + e.Message);
         }
         Selected = GuitarEndpoint.Resolve(devices,id.Value,migrate);
@@ -58,7 +58,7 @@ internal static class GuitarInputs
     {
         if (scan != null) { panel.Line("Looking for recording devices…"); return; }
         int pages = (devices.Length+PageSize-1)/PageSize;
-        if (devices.Length == 0) panel.Line("No active recording devices. Check Windows sound settings.");
+        if (devices.Length == 0) panel.Line(scanError ?? "No recording devices. Check sound settings.");
         for (int i = page*PageSize; i < Math.Min(devices.Length,(page+1)*PageSize); i++)
         {
             var device = devices[i];

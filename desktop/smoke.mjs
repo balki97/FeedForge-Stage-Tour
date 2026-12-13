@@ -150,8 +150,8 @@ export async function run(win, capture) {
   assert.equal(await js('document.querySelector(".heading span").textContent'), count)
   await click('header .primary')
   await wait(100)
-  const windowsGame = process.platform === 'win32' && process.arch === 'x64'
-  assert.equal(await js('!!document.querySelector("[data-export=game]")'), windowsGame)
+  for (const selector of ['[data-export=game]', '.gameToolsButton', '.gameInstallButton'])
+    assert.ok(await js('!!document.querySelector(' + JSON.stringify(selector) + ')'))
   const destination = await fs.mkdtemp(path.join(os.tmpdir(), 'feedforge-transfer-'))
   try {
     dialog.showOpenDialog = async () => ({ filePaths: [destination] })

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { SongLinks, linkedSong, loaderAt, preview } from '../../desktop/recordings.mjs'
+import { SongLinks, linkedSong, preview } from '../../desktop/recordings.mjs'
+import { loaderAt } from '../../desktop/game-paths.mjs'
 import { exercise } from '../../core/demo.mjs'
 import { bundle, saveZip } from '../../desktop/library.mjs'
 async function scratch(t) {
@@ -66,12 +67,13 @@ test('PC and Xbox installation folders resolve to FeedForge songs and report pla
     root,
     folder: path.join(root, 'FeedForge', 'Songs'),
     installed: false,
+    executable: 'ProjectRebirth.exe', mode: 'windows', steam: false, launchOption: '',
   }
-  assert.deepEqual(await loaderAt(dir), expected)
+  assert.deepEqual(await loaderAt(dir, 'win32'), expected)
   const plugins = path.join(root, 'BepInEx', 'plugins')
   await fs.mkdir(plugins, { recursive: true })
   await fs.writeFile(path.join(plugins, 'FeedForge.StageTour.dll'), '')
-  assert.deepEqual(await loaderAt(root), { ...expected, installed: true })
+  assert.deepEqual(await loaderAt(root, 'win32'), { ...expected, installed: true })
   await fs.writeFile(path.join(dir, 'StageTour.exe'), '')
   assert.equal((await loaderAt(dir)).root, dir)
 })

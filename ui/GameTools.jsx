@@ -73,9 +73,35 @@ export default function GameTools({ lock, onUpdates }) {
                   : 'Loading game tools…'}
         </strong>
         {loader && <small className="toolsPath">{loader.root}</small>}
+        {!loader && state && studio.platform !== 'win32' && (
+          <p>{studio.platform === 'darwin'
+            ? 'Select the Windows game folder inside your CrossOver or Wine bottle. Stage Tour has no native Mac build.'
+            : 'Select the folder containing StageTour for native Linux or StageTour.exe for Proton. In Steam, choose Manage → Browse local files.'}</p>
+        )}
+        {loader?.installed && loader.help && (
+          <div className="toolsActions">
+            <span role="status">{loader.active ? 'Connected to the in-game plugin' : 'Waiting for Stage Tour'}</span>
+            <button className="outline" type="button" disabled={busy || changed || mixSaving}
+              onClick={() => action(refresh)}>Check connection</button>
+          </div>
+        )}
+        {loader?.issue && <p className="error">{loader.issue}</p>}
+        {loader?.help && !loader.issue && (
+          <div className="runtimeHelp">
+            <b>{{linux: 'Native Linux', proton: 'Steam Proton', wine: 'CrossOver / Wine'}[loader.mode]}</b>
+            <p>{loader.help}</p>
+            {loader.launchOption && <div>
+              <code>{loader.launchOption}</code>
+              <button className="outline" type="button" disabled={busy} onClick={() => action(async () => {
+                await studio.copyLaunchOption(loader.root)
+                setStatus('Copied. Paste into Steam launch options.')
+              })}>Copy launch option</button>
+            </div>}
+          </div>
+        )}
         <div className="toolsActions">
           {loader && <button className="primary launchGame" disabled={busy || changed || mixSaving}
-            onClick={() => action(async () => { await studio.launchGame(loader.root); setStatus('Stage Tour launched.') })}>
+            onClick={() => action(async () => { await studio.launchGame(loader.root); setStatus('Launch requested. Press F9 in the game to check the plugin.') })}>
             <Play /> Launch Stage Tour
           </button>}
           <button
@@ -93,13 +119,13 @@ export default function GameTools({ lock, onUpdates }) {
           {loader && <button disabled={busy || changed || mixSaving}
             onClick={() => action(() => studio.revealDestination('game'))}>Open songs folder</button>}
           <button disabled={busy || changed || mixSaving} onClick={onUpdates}>Check for updates</button>
-          {loader && !loader.installed && (
+          {loader && !loader.installed && !loader.issue && (
             <button
               className="primary"
               disabled={busy}
               onClick={() =>
                 action(async () => {
-                  await studio.installGameSupport()
+                  await studio.installGameSupport(loader.root)
                   await refresh()
                 })
               }

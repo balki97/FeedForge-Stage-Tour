@@ -1,7 +1,7 @@
 {
   "name": "feedforge-stage-tour",
   "productName": "FeedForge Stage Tour",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "description": "Independent Stage Tour chart editor and rhythm game converter",
   "author": "FeedForge Stage Tour contributors",
@@ -39,10 +39,6 @@
         {
           "from": "dist-native/StockReader.exe",
           "to": "StockReader.exe"
-        },
-        {
-          "from": "resources/windows-x64/FeedForge.StageTour.dll",
-          "to": "FeedForge.StageTour.dll"
         }
       ],
       "artifactName": "FeedForge-Stage-Tour-${version}-windows-x64.${ext}"
@@ -69,6 +65,10 @@
       "syncDesktopName": true
     },
     "extraResources": [
+      {
+        "from": "resources/windows-x64/FeedForge.StageTour.dll",
+        "to": "FeedForge.StageTour.dll"
+      },
       {
         "from": "node_modules",
         "to": "licenses",

@@ -33,6 +33,10 @@ jobs:
         run: |
           $proc = Start-Process -FilePath "release/win-unpacked/FeedForge Stage Tour.exe" -ArgumentList "--smoke" -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput smoke.log -RedirectStandardError smoke.err
           Get-Content smoke.log,smoke.err
+          if ($proc.ExitCode) { exit $proc.ExitCode }
+          $env:FEEDFORGE_CAPTURE_GUIDE="$env:RUNNER_TEMP/installed"
+          $proc = Start-Process -FilePath "release/win-unpacked/FeedForge Stage Tour.exe" -ArgumentList "--smoke" -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput guide.log -RedirectStandardError guide.err
+          Get-Content guide.log,guide.err
           exit $proc.ExitCode
       - if: runner.os == 'macOS'
         shell: bash
@@ -42,10 +46,13 @@ jobs:
           hdiutil attach release/*.dmg -readonly -nobrowse -mountpoint "$mount"
           trap 'hdiutil detach "$mount"' EXIT
           "$mount/FeedForge Stage Tour.app/Contents/MacOS/FeedForge Stage Tour" --smoke
+          FEEDFORGE_CAPTURE_GUIDE="$RUNNER_TEMP/bottle" "$mount/FeedForge Stage Tour.app/Contents/MacOS/FeedForge Stage Tour" --smoke
       - if: runner.os == 'Linux'
         run: |
           chmod +x release/*.AppImage
           xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 release/*.AppImage --smoke
+          xvfb-run -a env FEEDFORGE_CAPTURE_GUIDE="$RUNNER_TEMP/native" APPIMAGE_EXTRACT_AND_RUN=1 release/*.AppImage --smoke
+          xvfb-run -a env FEEDFORGE_CAPTURE_GUIDE="$RUNNER_TEMP/proton" FEEDFORGE_QA_PROTON=1 APPIMAGE_EXTRACT_AND_RUN=1 release/*.AppImage --smoke
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:

@@ -16,7 +16,7 @@
 
 Already have a folder of charts? Choose **Batch convert → Stage Tour songs** to review the destination and install them together. You can add songs while the game is running. Return to the song library after your performance to see them.
 
-The editor runs on **Windows, macOS (Apple silicon and Intel), and Linux x64**. In-game tools run in the Windows version of Stage Tour. Mac and Linux users can export a **Stage Tour song ZIP** and open it on their game PC. [Get the build for your computer](https://github.com/balki97/FeedForge-Stage-Tour/releases/latest)
+[Download for Windows, Linux x64 or macOS (Apple silicon and Intel)](https://github.com/balki97/FeedForge-Stage-Tour/releases/latest). On Linux, **Game tools** detects native Stage Tour or Steam Proton and gives you the launch option to copy. On Mac, select the Windows game in a working CrossOver or Wine bottle. Stage Tour has no native Mac game build. [First-time setup and F9 troubleshooting](docs/FIRST-SONG.md#play-it-in-stage-tour).
 
 ## Inside Stage Tour
 
@@ -44,9 +44,9 @@ For an Xbox or PlayStation controller recognized by Stage Tour, choose **Gamepad
   <img src="docs/images/real-guitar.webp" width="48%" alt="Real Guitar with the five open strings and input level">
 </p>
 
-On Windows, open **F9 → Real Guitar → Audio interface**. Choose the recording device you plugged into, select **Input channel** and turn **Guitar input** on. If your driver lists pairs such as “Inputs 3 + 4”, select that pair and choose channel 1 for jack 3 or channel 2 for jack 4. Mono sources have one channel.
+Open **F9 → Real Guitar → Audio interface**. Choose the recording device you plugged into, select **Input channel** and turn **Guitar input** on. If your driver lists pairs such as “Inputs 3 + 4”, select that pair and choose channel 1 for jack 3 or channel 2 for jack 4. Mono sources have one channel.
 
-The plugin remembers the selected Windows recording device and channel. If you unplug it, reconnect it and choose **Audio interface → Refresh devices**. An ASIO-only input needs a Windows recording endpoint to appear here.
+Native Linux uses PulseAudio or PipeWire’s Pulse server. Proton and Wine show the recording devices available inside the Windows environment. The plugin remembers your selection. If you unplug it, reconnect it and choose **Audio interface → Refresh devices**. An ASIO-only input needs a Windows recording endpoint to appear here.
 
 Use **Tuner and tuning** to select a 6-, 7- or 8-string guitar and a tuning such as Drop D. Check one open string at a time. Left and right change the target notes. A separate 4-, 5- or 6-string bass tuner is available.
 

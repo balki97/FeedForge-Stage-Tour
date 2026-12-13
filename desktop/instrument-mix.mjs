@@ -1,6 +1,7 @@
 import net from 'node:net'
 import path from 'node:path'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
+import fs from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import { gameOptions } from '../core/game-options.mjs'
 
@@ -20,6 +21,7 @@ export function mixRequest(changes) {
 
 export async function liveMix(root, changes, wasConnected = false) {
   const request = mixRequest(changes)
+  if (process.platform !== 'win32') return fileMix(root, request)
   const id = createHash('sha256').update(path.resolve(root).toLowerCase()).digest('hex').slice(0, 24)
   const address = path.win32.join('//./pipe/', 'feedforge-stage-mix-' + id)
   for (let attempt = 0; ; attempt++) {
@@ -30,6 +32,35 @@ export async function liveMix(root, changes, wasConnected = false) {
       if (!['ENOENT', 'EBUSY'].includes(e.code) || attempt === 3) throw e
       await wait(50)
     }
+  }
+}
+
+// A Wine named pipe is not visible to the host editor. Use the shared game
+// directory and match replies to a single request, even across restarts.
+export async function pluginActive(root) {
+  const file = path.join(root, 'FeedForge', '.mix-active')
+  const status = await fs.stat(file).catch(() => null)
+  return !!status && Math.abs(Date.now() - status.mtimeMs) < 12000
+}
+
+export async function fileMix(root, request) {
+  if (!(await pluginActive(root))) return null
+  const dir = path.join(root, 'FeedForge')
+  const token = randomBytes(16)
+  const tmp = path.join(dir, '.mix-' + token.toString('hex'))
+  await fs.writeFile(tmp, Buffer.concat([token, request]), { flag: 'wx' })
+  try {
+    await fs.rename(tmp, path.join(dir, '.mix-request'))
+    for (let i = 0; i < 100; i++) {
+      await wait(40)
+      const reply = await fs.readFile(path.join(dir, '.mix-reply')).catch(() => null)
+      if (reply?.length !== 20 || !token.equals(reply.subarray(0, 16))) continue
+      if (reply.subarray(16).some((v) => v > 100)) throw Error('Invalid mixer level.')
+      return Object.fromEntries(mixFields.map((f, i) => [f.key, reply[16 + i]]))
+    }
+    throw Error('Stage Tour did not answer. Check the F9 menu.')
+  } finally {
+    await fs.rm(tmp, { force: true })
   }
 }
 

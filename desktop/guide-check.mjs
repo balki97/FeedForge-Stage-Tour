@@ -11,7 +11,7 @@ import { openSong } from './library.mjs'
 // Opt-in desktop acceptance check. Picker responses point to an isolated game tree.
 export async function captureGuide(win, out) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'feedforge-guide-'))
-  const game = path.join(tmp, 'Stage Tour'),
+  const game = path.join(tmp, 'steamapps', 'common', 'Stage Tour'),
     songs = path.join(game, 'FeedForge', 'Songs')
   const output = path.join(songs, 'FeedForge - First Light')
   const web = win.webContents,
@@ -26,7 +26,7 @@ export async function captureGuide(win, out) {
         ')).click()',
     )
   async function until(code) {
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < (process.env.FEEDFORGE_QA_DOWNLOAD_HOST ? 2200 : 180); i++) {
       if (await js(code)) return
       await wait(75)
     }
@@ -49,13 +49,17 @@ export async function captureGuide(win, out) {
   let chosen,
     updates = 0
   try {
-    await fs.mkdir(game)
-    await fs.writeFile(path.join(game, 'StageTour.exe'), '')
+    await fs.mkdir(game, { recursive: true })
+    const native = process.platform === 'linux' && !process.env.FEEDFORGE_QA_PROTON
+    await fs.writeFile(path.join(game, native ? 'StageTour' : 'StageTour.exe'), '', { mode: 0o755 })
     const plugins = path.join(game, 'BepInEx', 'plugins')
     await fs.mkdir(plugins, { recursive: true })
     const core = path.join(game, 'BepInEx', 'core')
     await fs.mkdir(core)
-    await fs.writeFile(path.join(core, 'BepInEx.Unity.IL2CPP.dll'), 'fixture')
+    if (!process.env.FEEDFORGE_QA_DOWNLOAD_HOST) {
+      await fs.writeFile(path.join(core, 'BepInEx.Unity.IL2CPP.dll'), 'fixture')
+      if (native) await fs.writeFile(path.join(game,'run_bepinex.sh'), '#!/bin/sh\n', { mode: 0o755 })
+    }
     await fs.writeFile(path.join(plugins, 'OtherMod.dll'), 'existing plugin')
     const wav = path.join(tmp, 'First Light.wav')
     await fs.writeFile(wav, exercise().assets.get('guitar.wav'))
@@ -176,6 +180,11 @@ export async function captureGuide(win, out) {
     assert.ok((await fs.readFile(cfg,'utf8')).includes('DrumsVolumePercent = 73'))
     await snap('06-instrument-mix','.instrumentMixer')
     if (process.env.FEEDFORGE_BINDING_QA) await fs.copyFile(cfg,process.env.FEEDFORGE_BINDING_QA + '.cfg')
+    if (process.platform !== 'win32') {
+      await snap('07-platform', '.toolsInstall')
+      const label = native ? 'Native Linux' : process.platform === 'darwin' ? 'CrossOver / Wine' : 'Steam Proton'
+      assert.ok(await js('document.querySelector(".runtimeHelp").textContent.includes(' + JSON.stringify(label) + ')'))
+    }
     await click('[title=Close]')
     if (process.env.FEEDFORGE_GUIDE_SONG_ROOT) {
       await fs.cp(output, path.join(process.env.FEEDFORGE_GUIDE_SONG_ROOT, path.basename(output)), {

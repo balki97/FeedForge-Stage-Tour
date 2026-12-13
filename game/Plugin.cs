@@ -12,7 +12,7 @@ using RebirthCommon.Parsing;
 
 namespace FeedForge.StageTour;
 
-[BepInPlugin("org.feedforge.stagetour.songs", "FeedForge Stage Tour", "1.0.5")]
+[BepInPlugin("org.feedforge.stagetour.songs", "FeedForge Stage Tour", "1.0.7")]
 public sealed class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
@@ -66,10 +66,10 @@ public sealed class Plugin : BasePlugin
         string mixTest = Environment.GetEnvironmentVariable("FEEDFORGE_MIX_QA");
         Session.Configure(string.IsNullOrEmpty(mixTest) ? BindingCheck.Config(Config) : new BepInEx.Configuration.ConfigFile(mixTest + ".cfg",true));
         AddComponent<Session>();
-        MixConnection.Start();
         Catalog.StartMonitoring();
         BeginScan();
         new Harmony("org.feedforge.stagetour.songs").PatchAll(typeof(Plugin).Assembly);
+        MixConnection.Start();
         if (Environment.GetEnvironmentVariable("FEEDFORGE_VERIFY_LOCAL_SONGS") == "1") AddComponent<PlaybackCheck>();
         if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FEEDFORGE_MIX_QA"))) AddComponent<MixCheck>();
 

@@ -22,8 +22,14 @@ internal sealed class GuitarCapture : IDisposable
     {
         worker = new Thread(() =>
         {
-            if (!OperatingSystem.IsWindows()) { Error = "Requires Windows audio"; return; }
-            try { Run(endpoint,channel, new OpenStringDetector(threshold, notes, tuner, guard)); }
+            try
+            {
+                var detector = new OpenStringDetector(threshold, notes, tuner, guard);
+                if (OperatingSystem.IsWindows()) Run(endpoint, channel, detector);
+                else if (OperatingSystem.IsLinux())
+                    PulseInput.Capture(endpoint, channel, () => stop, block => Publish(detector, block));
+                else Error = "Unsupported audio system";
+            }
             catch (COMException e)
             {
                 Error = e.HResult switch
@@ -53,6 +59,7 @@ internal sealed class GuitarCapture : IDisposable
     // Only inspect active recording endpoints. Scanning never starts a stream.
     internal static GuitarEndpoint[] ListInputs()
     {
+        if (OperatingSystem.IsLinux()) return PulseInput.ListInputs();
         if (!OperatingSystem.IsWindows()) return Array.Empty<GuitarEndpoint>();
         var result = new List<GuitarEndpoint>();
         var enumerator = CreateEnumerator();
@@ -114,6 +121,12 @@ internal sealed class GuitarCapture : IDisposable
         finally { Marshal.FreeCoTaskMem(pointer); }
     }
 
+    private void Publish(OpenStringDetector detector, float[] block)
+    {
+        detector.Push(block);
+        Latest = new(detector.Lane,detector.Picks,detector.Hertz,detector.Level,Environment.TickCount64);
+    }
+
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private unsafe void Run(GuitarEndpoint endpoint, int channel, OpenStringDetector detector)
     {
@@ -167,8 +180,7 @@ internal sealed class GuitarCapture : IDisposable
                         used += count;
                         if (used != block.Length) continue;
                         used = 0;
-                        detector.Push(block);
-                        Latest = new(detector.Lane,detector.Picks,detector.Hertz,detector.Level,Environment.TickCount64);
+                        Publish(detector, block);
                     }
                 }
                 finally { capture.ReleaseBuffer(frames); }

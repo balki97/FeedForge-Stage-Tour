@@ -1230,6 +1230,11 @@ header button.gameToolsButton, header button.gameInstallButton { width: auto !im
 [role='dialog']:has(.gameTools) { width: min(580px, 90vw); }
 .toolsInstall { border-bottom: 1px solid var(--edge); padding-bottom: 16px; }
 .toolsPath { display: block; margin: 6px 0; overflow-wrap: anywhere; }
+.runtimeHelp { margin-block: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--inset); }
+.runtimeHelp b { color: var(--accent); }
+.runtimeHelp p { line-height: 1.45; margin: 5px 0; font-size: 13px; }
+.runtimeHelp div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.runtimeHelp code { flex: 1; font: 12px var(--mono); overflow-wrap: anywhere; user-select: text; }
 .toolsActions, .toolsGroups { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .toolsActions .primary { margin-left: auto; }
 .toolsInstall .toolsActions { justify-content: flex-start; }

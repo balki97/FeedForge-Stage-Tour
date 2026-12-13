@@ -12,6 +12,7 @@ const channels = [
   'browse',
   'locations',
   'installGameSupport',
+  'copyLaunchOption',
   'removeGameSupport',
   'gameTools',
   'launchGame',
@@ -35,7 +36,8 @@ const channels = [
 ]
 contextBridge.exposeInMainWorld('studio', {
   ...Object.fromEntries(channels.map((name) => [name, (...args) => ipcRenderer.invoke(name, ...args)])),
-  gamePlatform: process.platform === 'win32' && process.arch === 'x64',
+  gamePlatform: ['win32', 'darwin', 'linux'].includes(process.platform),
+  stockPlatform: process.platform === 'win32' && process.arch === 'x64',
   platform: process.platform,
   dirty: () => ipcRenderer.send('dirty'),
   onDownloadedSongs: (fn) => {

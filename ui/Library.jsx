@@ -228,11 +228,11 @@ function GameSong({ item, begin, update, study, recordingUrl }) {
   return (
     <>
       <p>
-        {!window.studio.gamePlatform ? 'Game chart and audio extraction requires the supported Windows installation. You can link local recordings and charts here.' : item.stock
+        {!window.studio.stockPlatform ? 'Game chart and audio extraction requires the supported Windows installation. You can link local recordings and charts here.' : item.stock
           ? 'Open the installed chart and audio stems. Your edits save to a separate project.'
           : 'Open songs.pac from its original game folder to read the chart and audio. You can also link local files.'}
       </p>
-      {window.studio.gamePlatform && item.stock && (
+      {window.studio.stockPlatform && item.stock && (
         <button className="primary wide stockOpen" onClick={() => begin({ stock: item.index })}>
           <FileMusic /> Open game chart and audio
         </button>
@@ -453,7 +453,7 @@ export function Library({ begin, initial }) {
                   className={item === s ? 'on' : ''}
                   onClick={() => setSelected(s.index)}
                   onDoubleClick={() =>
-                    s.editable ? begin({ index: s.index }) : window.studio.gamePlatform && s.stock && begin({ stock: s.index })
+                    s.editable ? begin({ index: s.index }) : window.studio.stockPlatform && s.stock && begin({ stock: s.index })
                   }
                 >
                   {s.editable ? <FileMusic /> : <Disc3 />}

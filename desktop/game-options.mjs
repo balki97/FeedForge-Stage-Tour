@@ -91,7 +91,7 @@ async function acquireWriter(root) {
     .slice(0, 24)
   const name = 'feedforge-game-options-' + id
   const endpoint =
-    process.platform === 'win32' ? path.win32.join('//./pipe/', name) : path.join(tmpdir(), name + '.sock')
+    process.platform === 'win32' ? path.win32.join('//./pipe/', name) : path.join(process.platform === 'darwin' ? '/tmp' : tmpdir(), 'ff-' + id + '.sock')
   const server = createServer((socket) => socket.destroy())
   await new Promise((resolve, reject) => {
     server.once('error', (err) =>

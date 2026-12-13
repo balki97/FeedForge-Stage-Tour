@@ -49,7 +49,7 @@ internal static class RealGuitar
     {
         StringTuning.Configure(file);
         GuitarColors.Configure(file);
-        enabled = file.Bind("RealGuitar","Enabled",false,"Use a Windows audio input for guitar in solo five-fret lead.");
+        enabled = file.Bind("RealGuitar","Enabled",false,"Use an audio input for guitar in solo five-fret lead.");
         meter = file.Bind("RealGuitar","ShowStats",true,"Show picks and the game's live score counters.");
         GuitarInputs.Configure(file,enabled.Value);
         protection = file.Bind("RealGuitar","PickFilter",1,new ConfigDescription("Reject vibrations between picks. 0 light, 1 balanced, 2 strong.",new AcceptableValueRange<int>(0,2)));

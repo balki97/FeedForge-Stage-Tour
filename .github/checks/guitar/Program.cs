@@ -134,3 +134,23 @@ foreach (int channels in new[]{1,2,4,8,16,32})
     }
 }
 Console.WriteLine("Audio device identity, migration, disconnect and channel isolation passed.");
+
+// Isolated QA sink, left silent and right driven by a test tone.
+if (Environment.GetEnvironmentVariable("FEEDFORGE_TEST_PULSE") == "1")
+{
+    var source = PulseInput.ListInputs().Single(d => d.Id == "fftest.monitor");
+    Require(source.Channels == 2, "Stereo monitor");
+    for (int channel = 0; channel < 2; channel++)
+    {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        int samples = 0;
+        float peak = 0;
+        PulseInput.Capture(source, channel, () => samples >= 24000 || timer.ElapsedMilliseconds > 6000, block =>
+        {
+            foreach (float sample in block) peak = Math.Max(peak, Math.Abs(sample));
+            samples += block.Length;
+        });
+        Console.WriteLine($"Pulse channel {channel + 1}: {samples} samples, peak {peak}");
+        Require(samples >= 24000 && (channel == 0 ? peak < .001 : peak > .1), "Pulse input routing");
+    }
+}

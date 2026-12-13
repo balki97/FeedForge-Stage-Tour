@@ -18,9 +18,32 @@ Switch instruments or difficulties to chart the next part. Choose **Save project
 
 ## Play it in Stage Tour
 
-On your Windows game PC, choose **Add to game** in FeedForge. For first-time setup, close Stage Tour, choose the folder containing the game executable if asked, and approve the playback plugin. FeedForge finishes installing the song in the same step. Choose **Game tools → Launch Stage Tour**, then find the title in Quick Play.
+1. Start Stage Tour once and close it. In FeedForge, open your chart or song ZIP and choose **Add to game**. If asked, select the game folder and approve setup. You can also install the plugin separately from **Game tools**.
+2. Follow the instructions below for the game you run. The first launch may take longer while BepInEx prepares the plugin.
+3. Choose **Game tools → Launch Stage Tour** or start the game in Steam. Press **F9** at the main menu, then look for your song in **Quick Play**. The editor can stay closed.
 
-If you chart on Mac or Linux, the simplest handoff is **Export → Stage Tour song ZIP**. Send that ZIP to your Windows PC, open it in FeedForge, and click **Add to game**. If playback is already set up there, you can also choose **Export → Playable game folder** and copy that entire folder into the game’s `FeedForge/Songs` directory.
+### Windows
+
+Choose the folder containing `StageTour.exe`. No Steam launch option is needed.
+
+### Linux
+
+In Steam, use **Manage → Browse local files** to locate the game. In FeedForge, open **Game tools** and choose **Copy launch option**. Paste it in **Steam → Stage Tour → Properties → General → Launch Options**. Keep any other settings and use just one `%command%`.
+
+| Game installed | File in the folder | Steam launch option |
+| --- | --- | --- |
+| Native Linux x64 | `StageTour` or `StageTour.x86_64` | `./run_bepinex.sh %command%` |
+| Windows via Proton | `StageTour.exe` | `WINEDLLOVERRIDES="winhttp.dll=n,b" %command%` |
+
+If you switch builds, use the matching loader and launch option. Keep different runtimes in separate game folders. FeedForge stops if it detects a mismatched runtime. Native Linux guitar input needs PulseAudio or PipeWire with Pulse support.
+
+### macOS
+
+Stage Tour has no native Mac release. First confirm that the Windows game works in your CrossOver or Wine bottle. Choose the folder containing `StageTour.exe` in that bottle. Open **Wine Configuration → Libraries**, add `winhttp` and set it to **Native, then Builtin**. Restart Steam in the same bottle. Try **Fn + F9** if the function keys control media.
+
+### If F9 does not open
+
+On Linux or Mac, leave Stage Tour at its main menu and choose **Game tools → Check connection**. If it still says **Waiting for Stage Tour**, confirm the game folder, launch option or bottle setting above. Close the game before installing or updating Game tools. If the loader started, its log is in `BepInEx/LogOutput.log` under the game folder. Installed songs live in `FeedForge/Songs`.
 
 To revise an installed song, select it in FeedForge’s **Library** and choose **Open in editor**. Make your changes, choose **Add to game** and confirm **Update song**. Restart the song in Stage Tour to play the revision.
 
@@ -32,7 +55,7 @@ Open **Quick Play** in Stage Tour. With the custom genre enabled, filter by **Cu
 
 Press **F9** in Stage Tour to open the FeedForge menu. Choose **Instrument mix** to adjust individual stems during play. From the main menu, choose **Gameplay controls** to rebind or test your buttons. Choose your layout and instrument, select the row for the action, then choose **Change** and press the new input. **Test buttons and chords** shows what the game receives. In the desktop app, **Game tools** also lets you choose library, playback and lyric settings.
 
-For Xbox and PlayStation controllers, match **Gamepad · Default** or **Gamepad · Classic** to the layout you use in Stage Tour. For a real guitar on Windows, open **F9 → Real Guitar → Audio interface**, select the recording device and input channel, then enable **Guitar input**. Check each open string before starting solo five-fret lead in Practice.
+For Xbox and PlayStation controllers, match **Gamepad · Default** or **Gamepad · Classic** to the layout you use in Stage Tour. For a real guitar, open **F9 → Real Guitar → Audio interface**, select the recording device and input channel, then enable **Guitar input**. Check each open string before starting solo five-fret lead in Practice.
 
 ![Appearance settings in Game tools, including lyric size, position and color](images/game-tools.png)
 

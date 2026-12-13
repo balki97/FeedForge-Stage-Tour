@@ -89,21 +89,3 @@ export async function linkedSong(entry, links = {}, project = false, open = open
   }
   return { source, assets }
 }
-export async function loaderAt(root) {
-  if (!root) return null
-  async function game(dir) {
-    for (const exe of ['StageTour.exe', 'ProjectRebirth.exe'])
-      if ((await fs.stat(path.join(dir, exe)).catch(() => null))?.isFile()) return true
-    return false
-  }
-  if (!(await game(root))) {
-    root = path.join(root, 'Content')
-    if (!(await game(root))) return null
-  }
-  const folder = path.join(root, 'FeedForge', 'Songs')
-  const installed =
-    (
-      await fs.stat(path.join(root, 'BepInEx', 'plugins', 'FeedForge.StageTour.dll')).catch(() => null)
-    )?.isFile() ?? false
-  return { name: 'Stage Tour songs', root, folder, installed }
-}

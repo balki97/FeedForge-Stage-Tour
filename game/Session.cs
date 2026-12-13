@@ -209,7 +209,7 @@ public sealed class Session : MonoBehaviour
         if (Menu && page == MenuPage.Appearance) detail = "Lyrics on the instrument highway";
         if (Menu && page == MenuPage.Playback) detail = "Song previews, feedback and pause settings";
         if (Menu && page is MenuPage.Guitar or MenuPage.Tuner) detail = RealGuitar.Status;
-        if (Menu && page == MenuPage.Inputs) detail = "Choose a Windows recording device, then its input channel.";
+        if (Menu && page == MenuPage.Inputs) detail = "Choose a recording device, then its input channel.";
         if (Menu && page == MenuPage.Strings) detail = "Left / right to change the string for each lane";
         if (Menu && page == MenuPage.Colors) detail = "Left / right to change colors. Used colors swap places.";
         overlay.Begin(Menu, lyric.Text ?? "", Math.Clamp(LyricSize.Value, 14, 60), Math.Clamp(LyricSide.Value, -40, 40), Math.Clamp(LyricHeight.Value, 0, 85), detail, lyric.Sung);
