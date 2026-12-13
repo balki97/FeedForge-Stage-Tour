@@ -12,7 +12,7 @@ using RebirthCommon.Parsing;
 
 namespace FeedForge.StageTour;
 
-[BepInPlugin("org.feedforge.stagetour.songs", "FeedForge Stage Tour", "1.0.4")]
+[BepInPlugin("org.feedforge.stagetour.songs", "FeedForge Stage Tour", "1.0.5")]
 public sealed class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;

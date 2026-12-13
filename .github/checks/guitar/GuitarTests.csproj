@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../game/OpenStringDetector.cs" />
+    <Compile Include="../../../game/GuitarEndpoint.cs" />
   </ItemGroup>
 </Project>

@@ -30,16 +30,27 @@ Press **F9** for FeedForge. Open **Instrument mix** during a song to balance gui
 
 From the game's main menu, open **F9 → Gameplay controls**, choose your layout and instrument, then select the action to change. The lane colors follow the highway and the keycaps show the current assignment. Test a chord, change a single binding or restore its original input. Supported layouts include keyboard, mouse buttons on keyboard layouts, gamepad and MIDI drums.
 
-![Five-fret guitar bindings in the game with five colored frets, keycaps and separate strum alternatives](docs/images/gameplay-controls.webp)
+For an Xbox or PlayStation controller recognized by Stage Tour, choose **Gamepad · Default** or **Gamepad · Classic** to match your in-game layout. Pick an instrument and action, choose **Change** and press the new button. Check it under **Test buttons and chords**. Remaps apply to the selected layout.
+
+<p>
+  <img src="docs/images/gameplay-controls.webp" width="48%" alt="Five-fret guitar keyboard bindings and strum alternatives">
+  <img src="docs/images/gamepad.webp" width="48%" alt="Arcade gamepad layout showing Xbox and PlayStation button names">
+</p>
 
 ### Real Guitar (experimental)
 
 <p>
+  <img src="docs/images/audio-interface.webp" width="48%" alt="Example Windows recording devices in the audio interface menu">
   <img src="docs/images/real-guitar.webp" width="48%" alt="Real Guitar with the five open strings and input level">
-  <img src="docs/images/tuner.webp" width="48%" alt="Guitar tuner showing an open D string in tune">
 </p>
 
-On Windows, connect a guitar to Focusrite USB input 1 or 2, then open **F9 → Real Guitar**. Choose the input and turn the mode on. Use **Tuner and tuning** to select a 6-, 7- or 8-string guitar and a tuning such as Drop D. Check one open string at a time. Left and right change the target notes. A separate 4-, 5- or 6-string bass tuner is available.
+On Windows, open **F9 → Real Guitar → Audio interface**. Choose the recording device you plugged into, select **Input channel** and turn **Guitar input** on. If your driver lists pairs such as “Inputs 3 + 4”, select that pair and choose channel 1 for jack 3 or channel 2 for jack 4. Mono sources have one channel.
+
+The plugin remembers the selected Windows recording device and channel. If you unplug it, reconnect it and choose **Audio interface → Refresh devices**. An ASIO-only input needs a Windows recording endpoint to appear here.
+
+Use **Tuner and tuning** to select a 6-, 7- or 8-string guitar and a tuning such as Drop D. Check one open string at a time. Left and right change the target notes. A separate 4-, 5- or 6-string bass tuner is available.
+
+<img src="docs/images/tuner.webp" width="48%" alt="Guitar tuner showing an open D string in tune">
 
 In **Assign strings**, choose five open strings. String 1 is the thinnest. **Lane colors** changes the five game colors the next time you load a song.
 

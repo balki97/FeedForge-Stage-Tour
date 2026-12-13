@@ -28,6 +28,8 @@ Open **Quick Play** in Stage Tour. With the custom genre enabled, filter by **Cu
 
 Press **F9** in Stage Tour to open the FeedForge menu. Choose **Instrument mix** to adjust individual stems during play. From the main menu, choose **Gameplay controls** to rebind or test your buttons. Choose your layout and instrument, select the row for the action, then choose **Change** and press the new input. **Test buttons and chords** shows what the game receives. In the desktop app, **Game tools** also lets you choose library, playback and lyric settings.
 
+For Xbox and PlayStation controllers, match **Gamepad · Default** or **Gamepad · Classic** to the layout you use in Stage Tour. For a real guitar on Windows, open **F9 → Real Guitar → Audio interface**, select the recording device and input channel, then enable **Guitar input**. Check each open string before starting solo five-fret lead in Practice.
+
 ![Appearance settings in Game tools, including lyric size, position and color](images/game-tools.png)
 
 ## Share your chart

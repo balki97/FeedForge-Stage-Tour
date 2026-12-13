@@ -11,13 +11,13 @@ internal static class RealGuitar
 {
     private static readonly GuitarAction[] Frets = { GuitarAction.Green, GuitarAction.Red, GuitarAction.Yellow, GuitarAction.Blue, GuitarAction.Orange };
     private static ConfigEntry<bool> enabled, meter;
-    private static ConfigEntry<int> input, gate, protection;
+    private static ConfigEntry<int> gate, protection;
     private static readonly string[] Filters = { "Light", "Balanced", "Strong" };
     private static readonly double[] Sensitivity = { .82, 1, 1.4 };
     internal static bool Enabled => enabled.Value;
     private static float peakDb = -100;
     private static GuitarCapture capture;
-    private static bool tuning;
+    private static bool tuning, needsInput, enableOnPick;
     private static PlayerController target;
     private static int held = -1, seen, picks, repeats, last = -1;
     private static long strumUntil, nextReport, songTime = long.MinValue;
@@ -30,24 +30,28 @@ internal static class RealGuitar
         {
             var read = capture?.Latest;
             if (error != null || capture?.Error != null) return error ?? capture.Error;
-            if (read == null) return "Solo five-fret lead   ·   Quick Play or Practice";
-            if (Environment.TickCount64-read.Stamp > 150) return "Waiting for Focusrite USB";
+            if (GuitarInputs.Message is string message) return message;
+            var name = GuitarInputs.Selected.Name;
+            if (name.Length > 45) name = name[..23]+"…"+name[^20..];
+            if (read == null) return name;
+            if (Environment.TickCount64-read.Stamp > 150) return "Waiting for audio · " + name;
             string mode = tuning ? "A4 = 440 Hz" : read.Picks == 1 ? "1 pick" : $"{read.Picks} picks";
-            return $"Focusrite USB   ·   Input {input.Value}   ·   {mode}";
+            return $"{name}   ·   {mode}";
         }
     }
     internal static int ActiveLane => held;
     internal static string Detail => !enabled.Value || !meter.Value || Session.Gameplay == null || Session.Gameplay.Paused ? "" :
-        error ?? capture?.Error ?? (target == null ? (capture == null ? "" : "Real Guitar · connecting") :
+        error ?? capture?.Error ?? (needsInput ? "Real Guitar · F9\n"+GuitarInputs.Message : null) ??
+        (target == null ? (capture == null ? "" : "Real Guitar · connecting") :
         $"Real Guitar    ·    {(held < 0 ? "Ready" : StringTuning.Label(held))}\n{picks} picks    ·    {repeats} repeats{report}");
 
     internal static void Configure(ConfigFile file)
     {
         StringTuning.Configure(file);
         GuitarColors.Configure(file);
-        enabled = file.Bind("RealGuitar","Enabled",false,"Use a Focusrite USB guitar in solo five-fret lead.");
+        enabled = file.Bind("RealGuitar","Enabled",false,"Use a Windows audio input for guitar in solo five-fret lead.");
         meter = file.Bind("RealGuitar","ShowStats",true,"Show picks and the game's live score counters.");
-        input = file.Bind("RealGuitar","Input",1,new ConfigDescription("Focusrite input",new AcceptableValueRange<int>(1,2)));
+        GuitarInputs.Configure(file,enabled.Value);
         protection = file.Bind("RealGuitar","PickFilter",1,new ConfigDescription("Reject vibrations between picks. 0 light, 1 balanced, 2 strong.",new AcceptableValueRange<int>(0,2)));
         gate = file.Bind("RealGuitar","ThresholdDb",-80,new ConfigDescription("Minimum pick level (dBFS)",new AcceptableValueRange<int>(-85,-25)));
     }
@@ -58,9 +62,20 @@ internal static class RealGuitar
         bool live = read != null && Environment.TickCount64-read.Stamp <= 150 && capture.Error == null;
         overlay.Strings(live ? read.Lane : -1,live ? read.Picks : 0,peakDb,gate.Value,live);
         if (overlay.Option("Guitar input",true,enabled.Value ? "On" : "Off"))
-        { Stop(); error = null; enabled.Value = !enabled.Value; }
-        if (overlay.Option("Focusrite USB",true,"Input " + input.Value))
-        { Stop(); error = null; input.Value = 3-input.Value; }
+        {
+            Stop();
+            error = null;
+            if (!enabled.Value && !GuitarInputs.Ready)
+            {
+                enableOnPick = true;
+                Session.Show(Session.MenuPage.Inputs);
+                return;
+            }
+            enabled.Value = !enabled.Value;
+        }
+        if (overlay.Option("Audio interface",true,GuitarInputs.Selected == null ? "Choose  ›" : "Change  ›"))
+        { Session.Show(Session.MenuPage.Inputs); return; }
+        GuitarInputs.DrawChannel(overlay);
         if (overlay.Option("Tuner and tuning",true,StringTuning.Profile+"  ›")) { Session.Show(Session.MenuPage.Tuner); return; }
         if (overlay.Option("Assign strings",true,"5 lanes  ›")) { Session.Show(Session.MenuPage.Strings); return; }
         if (overlay.Option("Lane colors",true,"Customize  ›")) { Session.Show(Session.MenuPage.Colors); return; }
@@ -89,8 +104,21 @@ internal static class RealGuitar
         held = -1;
     }
 
+    internal static void RefreshInputs()
+    {
+        error = null;
+        GuitarInputs.Refresh();
+    }
+
+    internal static void FinishSelection(bool picked)
+    {
+        if (picked && enableOnPick) enabled.Value = true;
+        enableOnPick = false;
+    }
+
     internal static void Stop()
     {
+        needsInput = false;
         capture?.Dispose();
         capture = null;
         peakDb = -100;
@@ -121,6 +149,8 @@ internal static class RealGuitar
 
     private static void Tick(bool monitor, bool tuner)
     {
+        GuitarInputs.Poll();
+        needsInput = false;
         if (error != null || (!enabled.Value && !tuner)) return;
         var game = Session.Gameplay;
         bool play = !Session.Menu && game != null && !game.Paused &&
@@ -135,7 +165,8 @@ internal static class RealGuitar
             return;
         }
         tuning = tuner;
-        capture ??= new GuitarCapture(input.Value-1,Math.Pow(10,gate.Value/20.0),StringTuning.LaneNotes,tuner,Sensitivity[protection.Value]);
+        if (!GuitarInputs.Ready) { needsInput = play; return; }
+        capture ??= new GuitarCapture(GuitarInputs.Selected,GuitarInputs.Number-1,Math.Pow(10,gate.Value/20.0),StringTuning.LaneNotes,tuner,Sensitivity[protection.Value]);
         var read = capture.Latest;
         if (monitor)
             peakDb = Math.Max(peakDb-32*Time.unscaledDeltaTime,(float)(20*Math.Log10(Math.Max(1e-6,read.Level))));
@@ -161,7 +192,7 @@ internal static class RealGuitar
         {
             Release();
             target = current;
-            Plugin.Logger.LogInfo($"Real Guitar · input {input.Value} · {current.Player.Profile.Difficulty}");
+            Plugin.Logger.LogInfo($"Real Guitar · input {GuitarInputs.Number} · {current.Player.Profile.Difficulty}");
         }
         if (strumUntil != 0 && now >= strumUntil)
         {

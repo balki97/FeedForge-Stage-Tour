@@ -1,16 +1,19 @@
-# FeedForge Stage Tour 1.0.4
+# FeedForge Stage Tour 1.0.5
 
-## Play with a real guitar
+## Choose your audio interface
 
-On Windows, connect a guitar to Focusrite USB input 1 or 2. Open F9 → Real Guitar, turn on Guitar input and try solo five-fret lead in Practice or Quick Play. Pick one open string per lane. Start with Balanced and try Strong if ringing strings trigger extra notes.
+In Stage Tour on Windows, open F9 → Real Guitar → Audio interface. Select your recording device, set Input channel and turn on Guitar input. Pick a string to check the meter.
 
-- Choose a tuning or set your own for a 6-, 7- or 8-string guitar. Assign five open strings and customize your lane colors.
-- Tune a guitar or bass, watch the live input meter and see which string the game heard. Bass support is for tuning only.
-- Track picks, repeats, hits, extra strums, sustain ticks and score while playing.
-- The redesigned F9 menu adds clearer key bindings, adjustable values and a compact stats panel.
+- Use a USB guitar cable, an interface or another active Windows recording input. ASIO-only inputs need a Windows recording endpoint to appear.
+- Mono inputs have one channel. If your driver lists Inputs 3 + 4 as a pair, choose channel 1 for jack 3 or channel 2 for jack 4.
+- FeedForge remembers your device and channel. If the device goes offline, reconnect it and choose Refresh devices. Existing Focusrite setups carry over when the device can be identified unambiguously.
 
-Real Guitar is experimental. It follows one note at a time. Fast overlapping notes can still be missed or assigned to the wrong lane.
+Real Guitar is experimental. Play solo five-fret lead one open string at a time. Try Practice first. Fast overlapping notes can still be missed. Bass is supported in the tuner only.
 
-## Updating
+## Remap your controller
 
-Close Stage Tour, update FeedForge, then choose Game tools → Update game tools. New players should choose Install game tools. The editor runs on Windows, macOS and Linux. The in-game plugin requires Windows.
+F9 → Gameplay controls now shows clearer Xbox and PlayStation button names, including D-pad directions and alternate bindings. Match Gamepad · Default or Gamepad · Classic to your in-game layout, choose the instrument and action, then select Change and press a button. Use Test buttons and chords to check the result.
+
+## Get the new menu
+
+Close Stage Tour and update the desktop app. Open Game tools → Update game tools, or choose Install game tools for a first install. Relaunch the game and press F9. The editor runs on Windows, macOS and Linux. The in-game plugin requires Windows.

@@ -113,6 +113,21 @@ internal static class BindingCheck
                 ControlsMenu.Close();
                 overlay.Begin(false,"",26,0,12,"");
                 action.Disable();
+                foreach (var layout in new[]{"XInputControllerWindows","DualShock4GamepadHID","DualSenseGamepadHID"})
+                {
+                    InputDevice padTest = null;
+                    try
+                    {
+                        padTest = InputSystem.AddDevice(layout, "FeedForge"+layout,null);
+                        InputSystem.EnableDevice(padTest);
+                        player.SetDevice(padTest); player.SetScheme("Gamepad.Controller.Default"); action.Enable();
+                        Press(padTest,padTest.Cast<Gamepad>().buttonSouth);
+                        ReportAction(action,padTest,padTest.Cast<Gamepad>().buttonSouth.isPressed);
+                        Require(action.IsPressed() && action.activeControl?.device.deviceId == padTest.deviceId, "Remapped lane active on "+layout);
+                        Require(ControlsMenu.Pressed("<Gamepad>") == "<Gamepad>/buttonSouth", "South button captured on "+layout);
+                    }
+                    finally {action.Disable(); if(padTest!=null)InputSystem.RemoveDevice(padTest);}
+                }
                 const string kit = "MidiDevice.1-Drumkit.Default";
                 var red = Slot("FourLaneDrums","RedPad",kit);
                 // Stage Tour reads the MIDI identifier as soon as the device is added.

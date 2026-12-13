@@ -33,15 +33,18 @@ public sealed class Session : MonoBehaviour
     internal static bool Menu;
     internal static int MenuFrames;
     private static Overlay overlay;
-    internal enum MenuPage { Home, Mix, Library, Playback, Appearance, Guitar, Tuner, Strings, Colors }
+    internal enum MenuPage { Home, Mix, Library, Playback, Appearance, Guitar, Inputs, Tuner, Strings, Colors }
     private static MenuPage page;
     private static void BackPage() =>
-        Show(page is MenuPage.Strings or MenuPage.Tuner or MenuPage.Colors ? MenuPage.Guitar : MenuPage.Home);
+        Show(page is MenuPage.Inputs or MenuPage.Strings or MenuPage.Tuner or MenuPage.Colors ? MenuPage.Guitar : MenuPage.Home);
 
     internal static void Show(MenuPage next)
     {
+        if (page == MenuPage.Inputs) RealGuitar.FinishSelection(false);
         if (next == MenuPage.Tuner) StringTuning.EnterTuner();
         if (page is MenuPage.Tuner or MenuPage.Guitar || next == MenuPage.Tuner) RealGuitar.Stop();
+        if (next == MenuPage.Inputs || (next == MenuPage.Guitar && page == MenuPage.Home))
+            RealGuitar.RefreshInputs();
         page = next;
         overlay?.ResetSelection();
     }
@@ -206,6 +209,7 @@ public sealed class Session : MonoBehaviour
         if (Menu && page == MenuPage.Appearance) detail = "Lyrics on the instrument highway";
         if (Menu && page == MenuPage.Playback) detail = "Song previews, feedback and pause settings";
         if (Menu && page is MenuPage.Guitar or MenuPage.Tuner) detail = RealGuitar.Status;
+        if (Menu && page == MenuPage.Inputs) detail = "Choose a Windows recording device, then its input channel.";
         if (Menu && page == MenuPage.Strings) detail = "Left / right to change the string for each lane";
         if (Menu && page == MenuPage.Colors) detail = "Left / right to change colors. Used colors swap places.";
         overlay.Begin(Menu, lyric.Text ?? "", Math.Clamp(LyricSize.Value, 14, 60), Math.Clamp(LyricSide.Value, -40, 40), Math.Clamp(LyricHeight.Value, 0, 85), detail, lyric.Sung);
@@ -222,7 +226,7 @@ public sealed class Session : MonoBehaviour
         string title = ControlsMenu.Open ? "Gameplay controls" : page switch
         {
             MenuPage.Home => "FeedForge Stage Tour", MenuPage.Mix => "Instrument mix", MenuPage.Guitar => "Real Guitar",
-            MenuPage.Tuner => StringTuning.TunerTitle, MenuPage.Strings => "String assignments",
+            MenuPage.Inputs => "Audio interface", MenuPage.Tuner => StringTuning.TunerTitle, MenuPage.Strings => "String assignments",
             MenuPage.Colors => "Guitar lane colors", _ => page.ToString()
         };
         overlay.Title(title);
@@ -254,6 +258,9 @@ public sealed class Session : MonoBehaviour
                     break;
                 case MenuPage.Colors:
                     GuitarColors.Draw(overlay);
+                    break;
+                case MenuPage.Inputs:
+                    GuitarInputs.Draw(overlay);
                     break;
                 case MenuPage.Guitar:
                     RealGuitar.Draw(overlay);

@@ -40,6 +40,9 @@ internal sealed partial class Overlay
         heading = Label("FeedForge Stage Tour", panel.transform, 20); heading.text = "FeedForge Stage Tour";
         heading.fontStyle = FontStyles.Bold;
         context = Label("Current layout", panel.transform, 14);
+        context.enableAutoSizing = true;
+        context.fontSizeMin = 11;
+        context.fontSizeMax = 14;
         context.color = new Color(.66f, .77f, .82f);
         navigation = Label("Navigation", panel.transform, 13);
         navigation.color = context.color;
@@ -186,7 +189,7 @@ internal sealed partial class Overlay
     {
         DrawRow(text, value, lane, false);
     }
-    private void DrawRow(string name, string value, string lane, bool selectable)
+    private void DrawRow(string name, string value, string lane, bool selectable, bool device = false)
     {
         int i = row++;
         bool over = selectable && pointer.x >= 12 && pointer.x < Width-12 &&
@@ -201,8 +204,8 @@ internal sealed partial class Overlay
             var key = Label("Value", cap.transform, 15); key.alignment = TextAlignmentOptions.Center;
 
             Place(stripe.rectTransform, 0, 4, 4, RowHeight - 10);
-            Place(cap.rectTransform, Width - 194, 3, 155, RowHeight - 8);
-            Place(key.rectTransform, 2, 0, 151, RowHeight - 8);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 11;
             cells.Add((surface,stripe,label,cap,key));
         }
         var cell = cells[i];
@@ -212,20 +215,26 @@ internal sealed partial class Overlay
         cell.Surface.color = active ? TextColor("#243941") : over ? TextColor("#282D33") :
             selectable ? TextColor("#1C1E22") : Color.clear;
         cell.Label.color = selectable ? Color.white : TextColor("#B8C2CB");
-        cell.Label.fontSize = selectable ? 16 : 14;
+        cell.Label.fontSizeMax = selectable && !device ? 16 : 14;
+        float capWidth = device ? 96 : 155;
+        Place(cell.Cap.rectTransform,Width-39-capWidth,3,capWidth,RowHeight-8);
+        Place(cell.Value.rectTransform,2,0,capWidth-4,RowHeight-8);
         cell.Stripe.color = lane.Length > 0 ? TextColor(lane) : active ? TextColor("#BCE7F7") : Color.clear;
         cell.Cap.gameObject.SetActive(value.Length > 0);
         cell.Cap.color = value == "On" ? TextColor("#193A31") : active ? TextColor("#35515B") : TextColor("#292C32");
         cell.Value.color = value == "On" ? TextColor("#82E6B7") : value == "Off" ? TextColor("#A8AFB7") :
             lane.Length > 0 ? TextColor(lane) : active ? TextColor("#BCE7F7") : Color.white;
-        Place(cell.Label.rectTransform, 13, 0, value.Length > 0 ? Width - 210 : Width - 51, RowHeight - 2);
+        Place(cell.Label.rectTransform, 13, 0, value.Length > 0 ? Width - capWidth - 55 : Width - 51, RowHeight - 2);
         if (cell.Label.text != name) cell.Label.text = name;
         if (cell.Value.text != value) cell.Value.text = value;
     }
-    internal bool Option(string name, bool confirmWithDevice = true, string value = "", string lane = "")
+    internal bool Device(string name,string value,bool active) =>
+        Option(name,true,value,active ? "#69DCA5" : "",true);
+
+    internal bool Option(string name, bool confirmWithDevice = true, string value = "", string lane = "", bool device = false)
     {
         int i = row;
-        DrawRow(name, value, lane, true);
+        DrawRow(name, value, lane, true, device);
         if (confirmWithDevice && confirm && i == selected) return true;
         if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return false;
         bool hit = pointer.x >= 12 && pointer.x < Width-12 &&

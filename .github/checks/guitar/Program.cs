@@ -103,3 +103,34 @@ for (int lane = 0; lane < pitches.Length; lane++)
     Require(held.Picks == 2 && held.Lane == lane,$"Missed soft repeat on lane {lane} (guard {guard})");
 }
 Console.WriteLine("Contact noise rejected and soft repeats detected on all five lanes with each filter.");
+
+// Names can collide or change. Persist only the endpoint ID and never
+// replace a disconnected device with a default microphone.
+var old = new GuitarEndpoint("usb","Analogue 1 + 2 (Focusrite USB Audio)",2);
+var twin = new GuitarEndpoint("usb2",old.Name,2);
+var mic = new GuitarEndpoint("mic","Microphone",1);
+var inputs = new[]{mic,old};
+Require(GuitarEndpoint.Resolve(inputs,"",false) == null,"First use must ask");
+Require(GuitarEndpoint.Resolve(inputs,"",true) == old,"Legacy input migration");
+Require(GuitarEndpoint.Resolve(new[]{old,twin},"",true) == null,"Ambiguous legacy pair");
+Require(GuitarEndpoint.Resolve(inputs,"usb2",true) == null,"Unplugged input must stay offline");
+Require(GuitarEndpoint.Resolve(new[]{twin,mic,old},"usb",false) == old,"Device order and duplicate names");
+Require(GuitarEndpoint.Resolve(new[]{mic},"",true) == null,"No implicit microphone");
+
+foreach (int channels in new[]{1,2,4,8,16,32})
+{
+    var device = new GuitarEndpoint("device","USB Audio",channels);
+    Require(!device.HasInput(0) && !device.HasInput(channels+1),"Channel limits");
+    Require(device.NextInput(1,-1)==channels && device.NextInput(channels,1)==1,"Channel wrap");
+    var packet = new float[channels*317];
+    for (int i=0; i<packet.Length; i++) packet[i]=i;
+    var mono = new float[317];
+    for (int c=0; c<channels; c++)
+    {
+        device.CopyInput(packet,c,mono.AsSpan(0,97));
+        device.CopyInput(packet.AsSpan(97*channels),c,mono.AsSpan(97));
+        for (int i=0; i<mono.Length; i++)
+            Require(mono[i]==i*channels+c,"Input leaked between channels");
+    }
+}
+Console.WriteLine("Audio device identity, migration, disconnect and channel isolation passed.");

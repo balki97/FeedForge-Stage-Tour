@@ -41,6 +41,9 @@ internal static class ControlsMenu
             "leftShoulder" => "LB / L1", "rightShoulder" => "RB / R1",
             "leftTrigger" => "LT / L2", "rightTrigger" => "RT / R2",
             "leftStickPress" => "Left stick click", "rightStickPress" => "Right stick click",
+            "dpad/left" => "D-pad left", "dpad/right" => "D-pad right",
+            "dpad/up" => "D-pad up", "dpad/down" => "D-pad down",
+            "start" => "Menu / Options", "select" => "View / Share",
             "leftShift" => "Left Shift", "rightShift" => "Right Shift",
             "leftCtrl" => "Left Ctrl", "rightCtrl" => "Right Ctrl",
             "leftButton" => "Mouse 1", "rightButton" => "Mouse 2", "middleButton" => "Mouse 3",
@@ -198,12 +201,13 @@ internal static class ControlsMenu
                     int lane = item.Action switch
                     {
                         "Green" or "GreenPad" or "Lane1" => 0, "Red" or "RedPad" or "Lane2" => 1,
-                        "Yellow" or "YellowPad" or "Lane3" => 2, "Blue" or "BluePad" or "Lane4" => 3,
+                        "Yellow" or "YellowPad" or "Lane3" or "Lane3Alt" => 2, "Blue" or "BluePad" or "Lane4" => 3,
                         "Orange" or "Kick" or "Lane5" => 4, _ => -1
                     };
                     bool guitar = map == "FiveFretGuitar" && lane >= 0;
                     string stripe = lane < 0 ? "" : GuitarColors.Hex(lane,guitar);
-                    string label = guitar ? $"Lane {lane+1}   ·   {GuitarColors.Name(lane)}" : item.Label;
+                    string label = guitar ? $"Lane {lane+1}   ·   {GuitarColors.Name(lane)}" :
+                        item.Action == "Lane3Alt" ? "Lane 3  (alternate)" : item.Label;
                     if (overlay.Option(label,true,Label(GameplayBindings.Current(item)),stripe))
                     { slot = item; Go(View.Edit,overlay); return; }
                 }
