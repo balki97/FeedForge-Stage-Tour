@@ -262,7 +262,7 @@ async function feedpak(file, { lead, drumTab } = {}) {
         end = tick(Math.min(w.t + (w.d ?? 0), words[i + 1]?.t ?? Infinity))
       events.push(
         event(start, 'lyrics', {
-          text: Buffer.from(w.w.trim().replace(/[#^]+$/, '') + '#').toString('latin1'),
+          text: Buffer.from((w.w.trim().replace(/[+#^*$]+$/, '') || (w.w.includes('+') ? '+' : '')) + '#').toString('latin1'),
         }),
         ...emitNotes([{ tick: start, end, pitch: 60 }]),
       )

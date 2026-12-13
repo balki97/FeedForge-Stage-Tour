@@ -27,16 +27,19 @@ test('a dense, chorded performance keeps nested source attacks with playable gri
     for (const p of [40, 46, 49, 56, 64]) addTone(groups, i * 120, p + (i % 6), i * 120 + 180)
   const notes = highway(groups, 480, (t) => t / 960)
   let previous = new Set()
-  for (const [d, cap] of [1, 2, 2, 3].entries()) {
+  for (const [d, cap] of [1, 1, 2, 3].entries()) {
     const base = 60 + 12 * d,
       part = notes.filter((n) => n.pitch >= base && n.pitch < base + 12)
     const ticks = new Set(part.map((n) => n.tick))
+    const ordered = [...ticks]
+    const minGap = [0.5, 0.34, 0.16, 0][d]
+    assert.ok(ordered.slice(1).every((t, i) => (t - ordered[i]) / 960 >= minGap))
     for (const t of previous) assert.ok(ticks.has(t))
     for (const t of ticks) {
       const chord = part.filter((n) => n.tick === t)
       assert.equal(chord.length, cap)
       assert.equal(new Set(chord.map((n) => n.pitch)).size, cap)
-      assert.ok(chord.every((n) => n.pitch - base < [3, 4, 5, 5][d] && n.end > n.tick))
+      assert.ok(chord.every((n) => n.pitch - base < 5 && n.end > n.tick))
     }
     previous = ticks
   }
@@ -92,4 +95,15 @@ test('opening a GP5 unfolds written repeats, keeps the rest, vocal melody and ma
   )
   assert.equal(song.notes.ExpertDoubleBass.length, 8)
   assert.equal(song.vocals, 8)
+})
+
+test('an ascending five-note phrase reaches each fret on Easy and Medium', () => {
+  const groups = new Map()
+  for (let i = 0; i < 5; i++) addTone(groups, i * 960, 40 + i * 3, i * 960 + 240)
+  const notes = highway(groups, 480, (tick) => tick / 960)
+  for (const base of [60, 72])
+    assert.deepEqual(
+      notes.filter((n) => n.pitch >= base && n.pitch < base + 12).map((n) => n.pitch - base),
+      [0, 1, 2, 3, 4],
+    )
 })

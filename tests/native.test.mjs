@@ -160,3 +160,21 @@ test('a drum cue with a float payload leaves all four difficulty lists aligned',
   for (const level of ['Easy', 'Medium', 'Hard', 'Expert'])
     assert.equal(src.song.notes[level + 'Drums'][0].lane, 1)
 })
+
+test('singer chart strips trailing continuation and talky markers while preserving the word and pitch events', () => {
+  const src = fixture()
+  const word = src.channels.find((c) => c.name === 'PART VOCALS').events.find((e) => e.text === 'Hello')
+  for (const [raw, clean] of [
+    ['drive+#', 'drive'],
+    ['a+b+#', 'a+b'],
+    ['+#', ''],
+  ]) {
+    word.text = raw
+    const { native } = readNative(writeNative(src.song, undefined, src).chart)
+    const block = native.blocks[7]
+    if (clean) assert.ok(block.includes(Buffer.from(clean)))
+    assert.ok(!block.includes(Buffer.from(raw)))
+    if (!clean.includes('+')) assert.ok(!block.includes(43))
+    assert.ok(block.length)
+  }
+})

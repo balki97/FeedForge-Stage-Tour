@@ -1,8 +1,8 @@
 // Chart attacks retain the source clock. Difficulty changes the rhythm and fingering.
 const levels = [
-  { lanes: 3, chord: 1, beats: 0.66, seconds: 0.23 },
-  { lanes: 4, chord: 2, beats: 0.4, seconds: 0.14 },
-  { lanes: 5, chord: 2, beats: 0.28, seconds: 0.075 },
+  { lanes: 5, chord: 1, beats: 1, seconds: 0.5 },
+  { lanes: 5, chord: 1, beats: 0.5, seconds: 0.34 },
+  { lanes: 5, chord: 2, beats: 0.33, seconds: 0.16 },
   { lanes: 5, chord: 3, beats: 0, seconds: 0 },
 ]
 
@@ -31,7 +31,7 @@ function selectAttacks(rows, ranked, previous, ppq, level) {
       for (let j = i + direction; j >= 0 && j < rows.length; j += direction) {
         if (
           Math.abs(rows[i].tick - rows[j].tick) >= level.beats * ppq &&
-          Math.abs(rows[i].seconds - rows[j].seconds) >= level.seconds
+          Math.abs(rows[i].seconds - rows[j].seconds) >= level.seconds - 1e-9
         )
           break
         blocked[j] = 1

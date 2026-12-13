@@ -450,14 +450,16 @@ function writeVocals(source, us, warnings) {
   const melody = [...new Map(sorted(notes).map((n) => [n.tick, n])).values()]
   const inferred = []
   for (const [index, { tick, len, pitch }] of melody.entries()) {
-    const word = words.get(tick) ?? '',
+    const word = (words.get(tick) ?? '').trim(),
+      syllable = word.replace(/[+#^*$]+$/, '').replaceAll('_', ' '),
       value = /[#^*]/.test(word) ? 0 : pitch
     const time = us(tick),
       end = us(Math.min(tick + Math.max(1, len), melody[index + 1]?.tick ?? Infinity))
     if (!inferred.length || time - inferred.at(-1).end > 650000) inferred.push({ time, end })
     else inferred.at(-1).end = end
-    if (word === '+' && points.length) points.pop()
-    else lyrics.push({ time, text: word.replace(/[#^*]/g, '').replaceAll('_', ' ') || ' ' })
+    if (!syllable && word.includes('+')) {
+      if (points.length) points.pop()
+    } else lyrics.push({ time, text: syllable || ' ' })
     points.push({ time, value: value | 128 }, { time: end, value })
   }
   const w = new Writer(),
