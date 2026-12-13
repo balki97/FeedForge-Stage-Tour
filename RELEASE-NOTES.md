@@ -1,19 +1,11 @@
-# FeedForge Stage Tour 1.0.5
+# FeedForge Stage Tour 1.0.6
 
-## Choose your audio interface
+## See which notes to strum
 
-In Stage Tour on Windows, open F9 → Real Guitar → Audio interface. Select your recording device, set Input channel and turn on Guitar input. Pick a string to check the meter.
+The five-fret editor now uses the same note rules as Stage Tour export. A colored ring with a dark center is a strum, a white center is a HOPO and a square marked T is a tap. The toolbar shows a key, and hovering over a note shows its type.
 
-- Use a USB guitar cable, an interface or another active Windows recording input. ASIO-only inputs need a Windows recording endpoint to appear.
-- Mono inputs have one channel. If your driver lists Inputs 3 + 4 as a pair, choose channel 1 for jack 3 or channel 2 for jack 4.
-- FeedForge remembers your device and channel. If the device goes offline, reconnect it and choose Refresh devices. Existing Focusrite setups carry over when the device can be identified unambiguously.
+- Automatic hammer-ons and pull-offs now appear in the editor. Adding or removing a note recalculates the following attack, even across the edge of the screen.
+- On editable .chart tracks, choose Flip HOPO / strum and click a note to reverse its normal behavior. A fast run can now visibly switch back to a strum. Use the hand tool to toggle a tap.
+- The preview respects chord timing, open notes, song-specific HOPO thresholds, MIDI modifiers and imported Stage Tour note types.
 
-Real Guitar is experimental. Play solo five-fret lead one open string at a time. Try Practice first. Fast overlapping notes can still be missed. Bass is supported in the tuner only.
-
-## Remap your controller
-
-F9 → Gameplay controls now shows clearer Xbox and PlayStation button names, including D-pad directions and alternate bindings. Match Gamepad · Default or Gamepad · Classic to your in-game layout, choose the instrument and action, then select Change and press a button. Use Test buttons and chords to check the result.
-
-## Get the new menu
-
-Close Stage Tour and update the desktop app. Open Game tools → Update game tools, or choose Install game tools for a first install. Relaunch the game and press F9. The editor runs on Windows, macOS and Linux. The in-game plugin requires Windows.
+Update the desktop app and reopen your chart. Existing installs of the 1.0.5 game tools can stay in place. To see the chart as authored, turn off any in-game modifiers that force all taps or all strums.

@@ -46,6 +46,46 @@ export async function run(win, capture) {
     true,
   )
   assert.equal(await js('document.querySelectorAll(".lane").length'), 6)
+  const toolbarFits = () => js('document.querySelector(".toolbar").scrollWidth <= document.querySelector(".toolbar").clientWidth')
+  assert.ok(await toolbarFits())
+  const technique = (lane) =>
+    js(`document.querySelector('[data-lane="${lane}"] .gem:not(.ghost)').dataset.technique`)
+  async function mark(tool, lane) {
+    await click(`[title="${tool}"]`)
+    await js(`(() => {
+      const note = document.querySelector('[data-lane="${lane}"] .gem:not(.ghost) span')
+      const rect = note.getBoundingClientRect()
+      note.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, clientX:rect.x+rect.width/2}))
+    })()`)
+  }
+  assert.equal(await technique(2), 'Strum')
+  await mark('Flip HOPO / strum', 2)
+  assert.equal(await technique(2), 'HOPO')
+  await mark('Toggle tap', 3)
+  assert.equal(await technique(3), 'Tap')
+  await shot('techniques')
+  await click('[title=Undo]')
+  await click('[title=Undo]')
+  assert.equal(await technique(2), 'Strum')
+  assert.equal(await technique(3), 'Strum')
+  await click('[title=Draw]')
+  // Insert a sixteenth between two eighth notes. Both attacks become HOPOs.
+  await js(`(() => {
+    const lane = document.querySelector('[data-lane="4"]')
+    const {left, width} = lane.getBoundingClientRect()
+    lane.setPointerCapture = () => {}
+    lane.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, clientX:left + width/64}))
+  })()`)
+  await js(`document.querySelector('[data-lane="4"]').dispatchEvent(new PointerEvent('pointerup', {bubbles:true}))`)
+  assert.equal(await technique(4), 'HOPO')
+  assert.equal(await technique(2), 'HOPO')
+  await mark('Flip HOPO / strum', 2)
+  assert.equal(await technique(2), 'Strum')
+  await click('[title=Undo]')
+  assert.equal(await technique(2), 'HOPO')
+  await click('[title=Undo]')
+  assert.equal(await technique(2), 'Strum')
+  await click('[title=Draw]')
   assert.equal(await js('document.querySelectorAll(".stem").length'), 3)
   assert.equal(await js('document.querySelectorAll("nav button").length'), 3)
   assert.deepEqual(await js("Promise.all(['hub','discord','support'].map(k=>window.studio.external(k)))"), [
@@ -231,6 +271,7 @@ export async function run(win, capture) {
   }
   win.setContentSize(1080, 680)
   await shot('compact')
+  assert.ok(await toolbarFits())
   await js('document.querySelectorAll(".track")[3].click()')
   assert.equal(await js('document.querySelector("h1").textContent'), 'Drums')
   await js("document.querySelector('header button').click()")

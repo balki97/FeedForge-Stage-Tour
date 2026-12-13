@@ -10,6 +10,10 @@ Select an instrument and difficulty. Enter the tempo or tap along with **Tap**. 
 
 ![Placing eight notes on an Easy lead chart](images/draw-notes.gif)
 
+On a five-fret track, a **dark center** means strum, a **white center** means hammer-on or pull-off (HOPO), and a **square T** means tap. Hover over a note to see its type.
+
+On a new chart or an editable `.chart` track, choose **Flip HOPO / strum** between the eraser and the hand, then click an existing note. This reverses its automatic type. Click again to restore it. The first note needs a strum unless you make it a tap with the hand tool. Turn off any forced gameplay modifiers when checking the chart in Stage Tour.
+
 Switch instruments or difficulties to chart the next part. Choose **Save project** to keep an editable copy.
 
 ## Play it in Stage Tour

@@ -1,6 +1,8 @@
 // Stage Tour compiled charts. Format references: StageLoader/src/core/compile.cpp
 // and stagetour-rb3con/src/midi_compiler.hpp. STSG only contains art, chart and lip sync.
 import { blank, clock, difficulties, endTick, normalize, sorted, validate } from './song.mjs'
+import { chords, fretBit, noteTime, resolveFrets } from './frets.mjs'
+import { trackTechniques } from './techniques.mjs'
 
 const CHART_VERSION = 26110701,
   SONG_VERSION = 26071401
@@ -226,18 +228,10 @@ function readPart(bytes, part, toTick, song, extra) {
       check(notes.length <= 250000)
     })
     if (!drums) {
-      let prev
-      for (const chord of chords(notes, (n) => n.timeUs)) {
-        const mask = chord.notes.reduce((bits, n) => bits | (n.lane === 7 ? 1 : 2 << n.lane), 0)
-        const natural =
-          prev &&
-          !(mask & (mask - 1)) &&
-          !(prev.mask & mask) &&
-          chord.tick - prev.tick <= (song.resolution * 65) / 192
-        const style = chord.notes[0].style
-        if (style === 2) lines.push(chord.tick + ' = N 6 0')
-        else if (Boolean(natural) !== (style === 1)) lines.push(chord.tick + ' = N 5 0')
-        prev = { tick: chord.tick, mask }
+      const groups = chords(notes, (n) => n.timeUs)
+      for (const { tick, style, natural } of resolveFrets(song, groups)) {
+        if (style === 2) lines.push(tick + ' = N 6 0')
+        else if (natural !== (style === 1)) lines.push(tick + ' = N 5 0')
       }
     }
     extra.set(key, lines)
@@ -413,7 +407,13 @@ function markers(source, part, warnings) {
     spans,
     ranges,
     kicks: [...kicks, ...(ranges.get(95) ?? []).map((n) => n.tick)],
-    phase: (level, type, tick) => switches.get(level * 10 + type)?.findLast((e) => e.tick <= tick)?.on,
+    frets: (level) => ({
+      hopo: ranges.get(65 + 12 * level),
+      strum: ranges.get(66 + 12 * level),
+      tap: ranges.get(104),
+      open: switches.get(level * 10 + 1),
+      tapSwitch: switches.get(level * 10 + 4),
+    }),
     chart: (diff, tick, n) => flags.has(diff + '-' + tick + '-' + n),
     midi: (tick, n) => ranges.get(n)?.find((s) => tick >= s.tick && tick < s.tick + Math.max(s.len, 1)),
     pro: [110, 111, 112].some((n) => ranges.has(n)),
@@ -532,14 +532,14 @@ function prefix(part, m, us, song) {
   }
   return w.finish()
 }
-function chords(notes, timeOf) {
-  const groups = []
-  for (const n of sorted(notes)) {
-    const time = timeOf(n)
-    if (groups.at(-1)?.time !== time) groups.push({ time, tick: n.tick, notes: [] })
-    groups.at(-1).notes.push(n)
+// Send only the fret modifiers to the editor, keeping raw MIDI events in the main process.
+export function midiFrets(source) {
+  const result = {}
+  for (const part of ['Single', 'DoubleBass', 'DoubleRhythm']) {
+    const m = markers(source, part, [])
+    for (const [level, diff] of difficulties.entries()) result[diff + part] = m.frets(level)
   }
-  return groups.sort((a, b) => a.time - b.time)
+  return result
 }
 function writePart(song, part, source, us, timeOf, durationOf, originalPrefix, warnings) {
   const w = new Writer(),
@@ -549,11 +549,6 @@ function writePart(song, part, source, us, timeOf, durationOf, originalPrefix, w
   const cutoff = Number(
     song.meta.sustain_cutoff_threshold ?? (song.format === 'mid' ? song.resolution / 3 : 0),
   )
-  const hopo =
-    Number(song.meta.hopo_frequency) ||
-    (song.meta.eighthnote_hopo === '1'
-      ? song.resolution / 2
-      : song.resolution * (song.format === 'mid' ? 170 / 480 : 65 / 192))
   const five =
     drums &&
     (/^(true|1)$/i.test(song.meta.five_lane_drums) ||
@@ -601,26 +596,16 @@ function writePart(song, part, source, us, timeOf, durationOf, originalPrefix, w
       continue
     }
     const entries = []
-    let previous
-    for (const { time, tick, notes } of groups) {
+    const techniques = source?.native ? [] : trackTechniques(source?.extra, diff + part)
+    for (const { time, tick, notes, style, open } of resolveFrets(song, groups, techniques, m.frets(level))) {
       const lengths = new Map()
-      let mask = 0
       for (const n of notes) {
-        const bit = n.lane === 7 || (n.lane === 0 && m.phase(level, 1, tick)) ? 1 : 2 << n.lane
+        const bit = fretBit(n.lane, open)
         const len = n.len > cutoff ? us(tick + n.len) - us(tick) : 0
         const duration = durationOf(n, len)
         lengths.set(duration, (lengths.get(duration) ?? 0) | bit)
-        mask |= bit
       }
-      let natural =
-        !!previous && !(mask & (mask - 1)) && !(previous.mask & mask) && tick - previous.tick <= hopo
-      if (has(tick, 5)) natural = !natural
-      if (m.midi(tick, base + 5)) natural = true
-      if (m.midi(tick, base + 6)) natural = false
-      const tap = has(tick, 6) || m.midi(tick, 104) || m.phase(level, 4, tick)
-      const style = notes[0].style ?? (tap ? 2 : previous && natural ? 1 : 0)
       for (const [duration, lanes] of lengths) entries.push({ time, duration, byte: lanes | (style << 6) })
-      previous = { tick, mask }
     }
     w.list(entries, (e) => {
       w.byte(e.byte)
@@ -699,10 +684,7 @@ export function writeNative(song, cover, source, game = false) {
   const keepTime = prev && original.resolution === song.resolution && equal(original.tempos, song.tempos)
   const map = clock(song),
     us = (tick) => Math.round(map.seconds(tick) * 1e6)
-  const timeOf = (n) =>
-    keepTime && Number.isSafeInteger(n.timeUs) && Math.round(map.tick(n.timeUs / 1e6)) === n.tick
-      ? n.timeUs
-      : us(n.tick)
+  const timeOf = noteTime(map, keepTime)
   const durationOf = (n, len) =>
     keepTime &&
     Number.isSafeInteger(n.durationUs) &&

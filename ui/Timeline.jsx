@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { Hand, FlipHorizontal2, Disc } from 'lucide-react'
 import { bars, snap, changeNote } from '../core/song.mjs'
+import { fretNames, previewFrets } from '../core/frets.mjs'
 import { MousePointer2, Pencil, Minus, Plus, Eraser, Grid2x2, Magnet } from 'lucide-react'
 export const stamp = (s, ms = false) => {
   const t = Math.max(0, Math.round(s * 1000))
@@ -45,6 +46,7 @@ function Wave({ audio, start, end, map, width, overview = false }) {
 const colors = ['#58d69c', '#ff697f', '#f5cd64', '#619dfb', '#ff985a', '#bce7f7']
 export function Timeline({
   song,
+  track,
   notes,
   drums,
   map,
@@ -90,6 +92,8 @@ export function Timeline({
   const labels = drums
     ? ['Kick', 'Red', 'Yellow', 'Blue', 'Green', '5th']
     : ['Green', 'Red', 'Yellow', 'Blue', 'Orange', 'Open']
+  const frets = useMemo(() => drums ? null : previewFrets(song, track), [song, track, drums])
+  const laneOf = (n) => n.lane === 0 && frets?.get(n)?.open ? 7 : n.lane
   const start = Math.max(0, Math.min(Math.max(map.tick(duration) - span, 0), from)),
     end = start + span
   const pct = (tick) => ((tick - start) / span) * 100 + '%'
@@ -134,18 +138,22 @@ export function Timeline({
       setDrag({ ...drag, len: Math.max(0, snap(song, t, div) - drag.tick) })
       return
     }
-    setGhost({ tick: snap(song, t, div), lane, len: 0 })
+    setGhost(e.target.closest('.gem') ? null : { tick: snap(song, t, div), lane, len: 0 })
   }
   function down(e, lane) {
     e.preventDefault()
-    const t = tickOf(e),
-      hit = visible.find((n) => n.lane === lane && Math.abs(n.tick - t) <= (span * 10) / width)
+    const t = tickOf(e)
+    let hit
+    for (const n of visible) {
+      if (laneOf(n) !== lane || Math.abs(n.tick - t) > (span * 11) / width) continue
+      if (!hit || Math.abs(n.tick - t) < Math.abs(hit.tick - t)) hit = n
+    }
     if (tool === 'seek' && e.button !== 2) {
       seek(timeOf(e), false)
       return
     }
     if (e.button === 2 || tool === 'erase') {
-      const n = hit ?? visible.find((n) => n.lane === lane && n.tick <= t && n.tick + n.len >= t)
+      const n = hit ?? visible.find((n) => laneOf(n) === lane && n.tick <= t && n.tick + n.len >= t)
       if (n) edit(changeNote(notes, n, true))
       return
     }
@@ -168,26 +176,17 @@ export function Timeline({
   }
   const marker = drag ?? (tool === 'draw' ? ghost : null)
   function gem(n, i, preview = false) {
-    const marker = techniques?.find(
-      (e) => e.tick === n.tick && e.value !== 2 && (!drums || e.value === 64 + n.lane),
-    )?.value
+    const style = frets?.get(n)?.style
+    const name = fretNames[style]
+    const cymbal = drums && (n.cymbal || techniques?.some((e) => e.tick === n.tick && e.value === 64 + n.lane))
     return (
       <div
-        className={
-          'gem' +
-          (preview ? ' ghost' : '') +
-          (n.style === 2 || marker === 6
-            ? ' tapped'
-            : n.style === 1 || marker === 5
-              ? ' hopo'
-              : n.cymbal || marker >= 66
-                ? ' cymbal'
-                : '')
-        }
+        className={'gem' + (preview ? ' ghost' : '') + (cymbal ? ' cymbal' : '')}
         key={i}
+        data-technique={name}
         style={{ left: pct(n.tick), width: (n.len / span) * 100 + '%' }}
       >
-        <span />
+        <span title={name} aria-label={name} />
       </div>
     )
   }
@@ -204,18 +203,20 @@ export function Timeline({
               : drums
                 ? [[Disc, 'cymbal', 'Toggle cymbal']]
                 : [
-                    [FlipHorizontal2, 'flip', 'Flip HOPO / strum'],
-                    [Hand, 'tap', 'Toggle tap'],
+                    [FlipHorizontal2, 'flip', 'Flip HOPO / strum', 'Flip HOPO'],
+                    [Hand, 'tap', 'Toggle tap', 'Tap'],
                   ]),
-          ].map(([Icon, key, label]) => (
+          ].map(([Icon, key, label, text]) => (
             <button
               title={label}
               aria-label={label}
+              aria-pressed={key === tool}
               key={key}
               className={key === tool ? 'on' : ''}
               onClick={() => setTool(key)}
             >
               <Icon />
+              {text && <span>{text}</span>}
             </button>
           ))}
         </div>
@@ -228,6 +229,14 @@ export function Timeline({
             </option>
           ))}
         </select>
+        <div className="grow" />
+        {!drums && (
+          <div className="fretLegend" aria-label="Note types">
+            {fretNames.map((name) => (
+              <span key={name}><i data-technique={name} />{name}</span>
+            ))}
+          </div>
+        )}
         <div className="grow" />
         <button title="Zoom out" disabled={zoom >= 64} onClick={() => setZoom(zoom * 2)}>
           <Minus />

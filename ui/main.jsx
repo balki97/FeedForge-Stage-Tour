@@ -507,8 +507,13 @@ function App() {
             />
           </div>
           <Timeline
+            track={key}
             techniques={song.techniques?.[key]}
-            markNote={(n, value) => change(toggleTechnique(song, key, n, value))}
+            markNote={(n, value) => {
+              if (value === 5 && n.tick === notes[0]?.tick)
+                return message('A HOPO needs a preceding note. Use Strum or Tap for the first note.')
+              change(toggleTechnique(song, key, n, value))
+            }}
             {...{
               ...common,
               notes,

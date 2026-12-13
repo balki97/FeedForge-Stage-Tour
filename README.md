@@ -68,7 +68,9 @@ Choose solo five-fret lead in **Practice** or **Quick Play**. Pick once per note
 
 ## In the chart editor
 
-![FeedForge editor with a five-lane chart, difficulty selector, audio controls and song timeline](docs/images/editor.png)
+![FeedForge editor with the Strum, HOPO and Tap key above a five-fret chart](docs/images/editor.png)
+
+Strums have a dark center, HOPOs have a white center and taps are squares marked **T**. On an editable `.chart` track, choose **Flip HOPO / strum** and click a note to reverse its automatic type.
 
 - **Author each part.** Chart lead guitar, rhythm, bass and drums on Easy, Medium, Hard and Expert. Edit single notes, chords, sustains, taps, HOPOs and Stage Power phrases.
 - **Get the timing right.** Tap the tempo, align the downbeat, add tempo and time-signature changes, snap to the grid and mark sections. Slow playback down or loop a passage with the metronome.

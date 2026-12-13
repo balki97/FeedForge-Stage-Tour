@@ -25,10 +25,11 @@ function marker(key, line) {
   if (power || (kind === 'N' && (drums ? [66, 67, 68] : [5, 6]).includes(+value)))
     return { tick: +tick, value: power ? 2 : +value, len: +len }
 }
+export function trackTechniques(extra, key) {
+  return (extra?.get(key) ?? []).map((line) => marker(key, line)).filter(Boolean)
+}
 export function getTechniques(extra) {
-  return Object.fromEntries(
-    tracks.map((k) => [k, (extra?.get(k) ?? []).map((line) => marker(k, line)).filter(Boolean)]),
-  )
+  return Object.fromEntries(tracks.map((key) => [key, trackTechniques(extra, key)]))
 }
 export function withTechniques(song, source) {
   if (!song.techniques || song.format !== 'chart' || source?.native) return source

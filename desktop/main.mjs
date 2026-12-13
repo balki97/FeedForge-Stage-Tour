@@ -7,6 +7,7 @@ import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { exercise } from '../core/demo.mjs'
 import { blank } from '../core/song.mjs'
+import { midiFrets } from '../core/native.mjs'
 import { getTechniques, withTechniques } from '../core/techniques.mjs'
 import {
   openSong,
@@ -521,6 +522,8 @@ async function begin(kind) {
     if (entry) song.meta.artist = entry.artist
   }
   if (song.format === 'chart' && !source?.native) song = { ...song, techniques: getTechniques(source?.extra) }
+  if (song.format === 'mid') song = { ...song, midiFrets: midiFrets(source) }
+  if (source?.native) song = { ...song, nativeTempos: song.tempos }
   activeId = id
   dirty = false
   return {

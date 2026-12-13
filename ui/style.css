@@ -443,6 +443,7 @@ section {
   min-height: 0;
 }
 .toolbar {
+  container-type: inline-size;
   background: var(--panel);
   gap: 6px;
   border: 1px solid var(--line);
@@ -461,6 +462,41 @@ section {
   border: 0;
   padding-left: 2px;
   min-width: 62px;
+}
+.toolbar .group span { display: none; }
+@container (min-width: 730px) {
+  .toolbar button:has(span) {
+    width: auto;
+    gap: 5px;
+    padding-inline: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .toolbar .group span { display: inline; }
+}
+.fretLegend,
+.fretLegend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.fretLegend {
+  --lane: var(--accent);
+  gap: clamp(9px, 1.1vw, 18px);
+  font-size: 12px;
+  font-weight: 570;
+}
+.fretLegend i {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  background: var(--lane);
+  border-radius: 50%;
+}
+@media (max-width: 1180px) {
+  .toolbar .line { margin: 0; }
+  .toolbar { gap: 3px; padding-inline: 6px; }
+  .toolbar button { width: 30px; }
 }
 option {
   background: var(--raised);
@@ -1073,14 +1109,37 @@ footer {
     display: none;
   }
 }
-.gem.hopo span:after {
-  background: #fff;
-  border: none;
-  inset: 5px;
+.gem[data-technique] span {
+  pointer-events: auto;
 }
-.gem.tapped span {
-  border: 2px solid #fff;
+.gem[data-technique] span::after,
+.fretLegend i::after {
+  content: '';
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: #11151b;
+  border: 0;
+}
+.gem[data-technique="HOPO"] span::after,
+.fretLegend [data-technique="HOPO"]::after {
+  background: white;
+  box-shadow: 0 0 0 1px #11151ba6;
+}
+.gem[data-technique="Tap"] span,
+.fretLegend [data-technique="Tap"] {
   border-radius: 4px;
+  border: 1px solid white;
+}
+.gem[data-technique="Tap"] span::after,
+.fretLegend [data-technique="Tap"]::after {
+  content: 'T';
+  inset: 0;
+  background: none;
+  color: #101216;
+  display: grid;
+  place-items: center;
+  font: 900 12px/1 'FeedForge Sans', sans-serif;
 }
 .gem.cymbal span {
   border-radius: 3px;
