@@ -9,5 +9,6 @@
     <Compile Include="../../../game/OpenStringDetector.cs" />
     <Compile Include="../../../game/GuitarEndpoint.cs" />
     <Compile Include="../../../game/PulseInput.cs" />
+    <Compile Include="../../../game/PreviewFade.cs" />
   </ItemGroup>
 </Project>

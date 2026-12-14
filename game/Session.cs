@@ -53,7 +53,8 @@ public sealed class Session : MonoBehaviour
     internal static GameplayManager Gameplay;
     private static LocalSong waiting;
     private static SongAudio playing;
-    private static float due;
+    private static float due, lastVolume;
+    private static PreviewFade fade;
     private static Texture2D cover;
     private static string coverFolder;
     private static string status = "";
@@ -93,13 +94,55 @@ public sealed class Session : MonoBehaviour
     internal static void StopPreview()
     {
         waiting = null;
-        if (playing != null) { playing.SetPlaying(false); playing.Dispose(); playing = null; }
+        fade?.Stop(Time.realtimeSinceStartup);
+    }
+    private static void ReleasePreview()
+    {
+        var audio = playing;
+        playing = null;
+        fade = null;
+        if (audio == null) return;
+        try { audio.SetPlaying(false); }
+        finally { audio.Dispose(); }
     }
     internal static void Preview(LocalSong song, float delay)
     {
-        StopPreview(); if (!Previews.Value) return; waiting = song; due = Time.realtimeSinceStartup + Math.Max(.2f, delay);
+        StopPreview();
+        if (!Previews.Value) return;
+        waiting = song;
+        due = Time.realtimeSinceStartup + Math.Max(PreviewFade.Release, delay);
     }
-    public void OnApplicationQuit() { RealGuitar.Stop(); MixConnection.Stop(); }
+    private static void UpdatePreview()
+    {
+        if (playing == null && waiting == null) return;
+        try
+        {
+            float now = Time.realtimeSinceStartup;
+            if (playing != null)
+            {
+                float volume = fade.Level(now) * (PreviewLevel.Value / 100f);
+                if (volume != lastVolume) playing.SetVolume(lastVolume = volume);
+                if (fade.Finished(now)) ReleasePreview();
+            }
+            if (waiting == null || now < due || playing != null) return;
+            var song = waiting;
+            waiting = null;
+            if (!Previews.Value) return;
+            int offset = song.PreviewMs > 0 && song.PreviewMs < song.LengthMs
+                ? song.PreviewMs : Math.Min(30000, song.LengthMs / 3);
+            playing = LocalAudio.Create(song, 1);
+            playing.SetVolume(lastVolume = 0);
+            playing.SetPositionMS(offset);
+            playing.SetPlaying(true);
+            fade = new PreviewFade(Time.realtimeSinceStartup, Math.Min(18f, (song.LengthMs - offset) / 1000f));
+        }
+        catch (Exception e)
+        {
+            Plugin.Logger.LogWarning("Song preview: " + e.Message);
+            ReleasePreview();
+        }
+    }
+    public void OnApplicationQuit() { RealGuitar.Stop(); MixConnection.Stop(); ReleasePreview(); }
     public void Update()
     {
         MixConnection.Update();
@@ -118,31 +161,33 @@ public sealed class Session : MonoBehaviour
         }
         RealGuitar.Update(Menu && page == MenuPage.Guitar, Menu && page == MenuPage.Tuner);
         if (overlayReady) { try { DrawOverlay(); } catch (Exception e) { overlayReady = false; Plugin.Logger.LogError("Overlay: " + e); } }
-        if (waiting != null && Time.realtimeSinceStartup >= due)
-        {
-            var song = waiting; waiting = null;
-            try
-            {
-                playing = LocalAudio.Create(song, 1); playing.SetVolume(PreviewLevel.Value / 100f);
-                playing.SetPositionMS(song.PreviewMs > 0 ? song.PreviewMs : Math.Min(30000, song.LengthMs / 3)); playing.SetPlaying(true);
-                due = Time.realtimeSinceStartup + 18;
-            }
-            catch (Exception e) { Plugin.Logger.LogWarning(e.Message); StopPreview(); }
-        }
-        else if (playing != null && Time.realtimeSinceStartup >= due) StopPreview();
+        UpdatePreview();
+    }
+
+    // Returning from results can restore the selected entry without opening
+    // its row again. Repair only custom artwork, after the native UI updates.
+    public void LateUpdate()
+    {
+        if (Library == null || !Library.isActiveAndEnabled || Gameplay != null) return;
+        var entry = Library._selectedEntry;
+        if (entry != null && entry.Id is string id && Plugin.Songs.TryGetValue(id, out var song))
+            Cover(Library, song);
     }
     internal static void Cover(MusicLibrary library, LocalSong song)
     {
-        if (library._albumCover == null) return;
-        if (song.Folder != coverFolder)
+        var image = library._albumCover;
+        if (image == null) return;
+        // A destroyed Unity texture compares equal to null while its managed
+        // wrapper still exists. A real null means there was no usable art.
+        if (song.Folder != coverFolder || (cover is not null && cover == null))
         {
             if (cover != null) UnityEngine.Object.Destroy(cover);
-            cover = null; coverFolder = song.Folder;
+            coverFolder = song.Folder;
             cover = ReadCover(song);
         }
-        library._albumCover.texture = cover ?? library._defaultAlbumCover;
-        // Deselecting a stock or local row fades this graphic to transparent.
-        library._albumCover.color = Color.white;
+        var texture = cover != null ? cover : library._defaultAlbumCover;
+        if (image.texture != texture) image.texture = texture;
+        if (image.color != Color.white) image.color = Color.white;
     }
     internal static Texture2D ReadCover(LocalSong song)
     {
@@ -286,8 +331,7 @@ public sealed class Session : MonoBehaviour
                 case MenuPage.Playback:
                     Toggle("Menu previews", Previews);
                     if (!Previews.Value) StopPreview();
-                    if (Adjust("Preview volume",PreviewLevel,5,0,100))
-                        playing?.SetVolume(PreviewLevel.Value / 100f);
+                    Adjust("Preview volume",PreviewLevel,5,0,100);
                     Toggle("Miss sounds", MissSounds);
                     Toggle("Keyboard guitar · all taps", SoloSettings.KeyboardTaps);
                     Toggle("Mute instrument on miss", SoloSettings.MissMute);

@@ -154,3 +154,31 @@ if (Environment.GetEnvironmentVariable("FEEDFORGE_TEST_PULSE") == "1")
         Require(samples >= 24000 && (channel == 0 ? peak < .001 : peak > .1), "Pulse input routing");
     }
 }
+
+foreach (float duration in new[] { .05f, .4f, 1f, 18f })
+{
+    const float start = 12;
+    var fade = new PreviewFade(start, duration);
+    Require(fade.Level(start) == 0 && fade.Level(start + duration) == 0, "Silent endpoints");
+    Require(fade.Level(start + duration / 2) > .999f, "Preview reaches the configured volume");
+    float previous = 0;
+    for (int i = 1; i <= 100; i++)
+    {
+        float gain = fade.Level(start + duration * i / 100);
+        Require(gain >= 0 && gain <= 1, "Preview gain limits");
+        Require(i <= 50 ? gain >= previous : gain <= previous, "Continuous attack and release");
+        previous = gain;
+    }
+}
+foreach (float time in new[] { 0f, .12f, 8f, 17.6f, 17.93f })
+{
+    var fade = new PreviewFade(0, 18);
+    float initial = fade.Level(time);
+    fade.Stop(time);
+    Require(Math.Abs(initial - fade.Level(time)) < .0001f, "No jump on changing song");
+    var remaining = fade.Level(time + .05f);
+    fade.Stop(time + .05f);
+    Require(fade.Level(time + .1f) <= remaining && remaining <= initial, "Repeated close never increases volume");
+    Require(fade.Finished(time + PreviewFade.Release), "Old preview stops before the next starts");
+}
+Console.WriteLine("Preview fades, short excerpts and rapid selection changes passed.");
