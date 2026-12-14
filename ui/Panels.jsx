@@ -458,9 +458,7 @@ export function Export({ song, media, save }) {
   return (
     <>
       <p>
-        Includes song.ini, notes.{song.format}, {media.audio.length} audio files
-        {media.cover ? ' and cover art' : ''}. Save project keeps an editable ZIP. Exports leave songs.pac
-        unchanged.
+        Choose a destination for your chart and audio. Exports leave songs.pac unchanged.
       </p>
       {window.studio.gamePlatform && <><p className="batchPath">
         {location?.loader
@@ -512,13 +510,21 @@ export function Export({ song, media, save }) {
       ))}
       {[
         [
+          Music2,
+          'hero',
+          'Clone Hero / YARG',
+          media.native
+            ? 'Export MIDI, stems and artwork to your Songs folder'
+            : 'Choose your Songs folder, then scan songs in the game',
+        ],
+        [FolderOutput, 'folder', 'Song folder', 'Write chart and audio to a folder you choose'],
+        [FileArchive, 'zip', 'Stage Tour song ZIP', 'Share one song with its chart, recordings and artwork'],
+        [
           FileMusic,
           'native',
           'Native files · Preview',
           'STct chart.bin and STSG song.dat with separate audio',
         ],
-        [FolderOutput, 'folder', 'Song folder', 'Write chart and audio to a folder you choose'],
-        [FileArchive, 'zip', 'Stage Tour song ZIP', 'Share one song with its chart, recordings and artwork'],
         [FolderOutput, 'transfer', 'Playable game folder', 'Copy this entire song folder into FeedForge/Songs on your game PC'],
         ...(window.studio.gamePlatform ? [[Gamepad2, 'game', 'Add to Stage Tour', 'Install or update this song · Ctrl+Shift+S']] : []),
       ].map(([Icon, key, label, help]) => (

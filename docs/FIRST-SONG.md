@@ -59,6 +59,17 @@ For Xbox and PlayStation controllers, match **Gamepad · Default** or **Gamepad 
 
 ![Appearance settings in Game tools, including lyric size, position and color](images/game-tools.png)
 
+## Play in Clone Hero or YARG
+
+1. Open a project, a song ZIP or a Stage Tour chart with its recordings. On Windows, you can also open `songs.pac` from the original Stage Tour installation, pick a song and click **Open game chart and audio**.
+2. Check the title, artist and audio, then choose **Export → Clone Hero / YARG**.
+3. Select the **Songs** directory that your game scans. FeedForge creates one new folder named for the artist and song. It leaves existing folders alone.
+4. Scan for songs in Clone Hero or YARG and search for the title.
+
+Compiled Stage Tour charts become MIDI. Groove maps to bass. The export includes available difficulties, audio stems and cover art. The separate count-in and Stage Tour stage effects stay behind. Vocal gameplay depends on the destination game. Existing MIDI and .chart projects keep their format.
+
+The conversion runs locally. Only share songs and recordings you have permission to distribute.
+
 ## Share your chart
 
 Choose **Export → Stage Tour song ZIP**. Reopen the ZIP, check the audio and chart, and share a download link to that single file. The recipient can open it directly in FeedForge.

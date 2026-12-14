@@ -288,34 +288,50 @@ export function readNative(bytes, metadata = {}) {
   PARTS.forEach((part, i) => {
     if (blocks[4 + i].length) prefixes[part] = readPart(blocks[4 + i], part, toTick, song, extra)
   })
+  let voice
   if (blocks[7].length) {
-    // Count spline attacks for the sidebar without discarding unknown vocal fields.
     try {
-      const vocal = new Reader(blocks[7])
-      for (let i = 0; i < 2; i++)
-        vocal.list(() => {
-          const len = vocal.variable()
-          vocal.byte()
-          return len
-        })
-      vocal.list(() => vocal.variable())
-      vocal.list(() => {})
-      for (let i = 0; i < 2; i++) vocal.list(() => vocal.variable())
-      vocal.int()
-      vocal.list(() => {
-        vocal.string()
-      })
-      vocal.list(() => {
-        if (vocal.byte() & 128) song.vocals++
-      })
+      voice = readVoice(blocks[7], toTick)
+      song.vocals = voice.notes.length
     } catch {
-      song.vocals = 0
       warnings.push('Unrecognized vocal metadata was retained without decoding.')
     }
   }
   if (blocks[7].length || blocks[8].length || blocks[9].length)
     warnings.push('Vocal and arcade tracks are retained in native files but are not editable.')
-  return { song: normalize(song), cover, extra, native: { blocks, prefixes, lip, endUs, absent }, warnings }
+  return { song: normalize(song), cover, extra, native: { blocks, prefixes, lip, endUs, absent, voice }, warnings }
+}
+// Vocal splines use bit 7 for an attack. A new pitch without a new
+// syllable continues the previous lyric, including slides within a word.
+function readVoice(bytes, toTick) {
+  const r = new Reader(bytes)
+  function intervals(tagged = false) {
+    const out = []
+    r.list((time) => {
+      const length = r.variable()
+      if (tagged) r.byte()
+      out.push({ tick: toTick(time), end: toTick(time + length) })
+      return length
+    })
+    return out
+  }
+  const phrases = intervals(true), alternate = intervals(true)
+  intervals()
+  r.list(() => {})
+  intervals()
+  const power = intervals()
+  check(r.int() === 0, 'Unsupported vocal events.')
+  const words = new Map(), points = [], notes = []
+  r.list((time) => { words.set(time, r.string()) })
+  r.list((time) => { points.push({ time, value: r.byte() }) })
+  for (const [i, { time, value }] of points.entries()) {
+    if (!(value & 128)) continue
+    const tick = toTick(time), pitch = value & 127
+    const end = points[i + 1] ? toTick(points[i + 1].time) : tick + 1
+    const text = words.get(time) ?? (notes.length ? '+' : '')
+    notes.push({ tick, end, pitch, text })
+  }
+  return { notes, phrases: phrases.length ? phrases : alternate, power }
 }
 function timing(song) {
   const sync = new Writer()

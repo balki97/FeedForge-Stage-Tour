@@ -77,6 +77,7 @@ Strums have a dark center, HOPOs have a white center and taps are squares marked
 - **Work with recordings.** Add a full mix or separate instrument stems. Solo, mute and balance the parts as you chart. Local stem splitting uses the optional FeedForge stem tools.
 - **Bring an existing chart.** Open Clone Hero or YARG folders, ZIPs, SNGs, MIDI, .chart, Guitar Pro 5 and FeedPak songs. Windows can also use the FeedForge converter for Rocksmith PSARC files. Tablature needs an aligned recording for playback.
 - **Explore and revise.** Browse songs, charts and audio in a supported Windows game installation. Save an editable copy, update your custom songs, or export a playable folder.
+- **Play in Clone Hero or YARG.** Open a song and choose **Export → Clone Hero / YARG**. Pick your Songs folder and rescan in the game. [See the steps](docs/FIRST-SONG.md#play-in-clone-hero-or-yarg).
 - **Share a song.** Choose **Export → Stage Tour song ZIP** to include its chart, recordings and artwork. Open the ZIP in FeedForge to check it before sharing. Use material you have permission to distribute.
 - **Update from the app.** Read the release notes and approve the download. Windows opens the installer, macOS opens the downloaded disk image and Linux updates the AppImage.
 

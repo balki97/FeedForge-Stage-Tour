@@ -1,6 +1,6 @@
 import midi from 'midi-file'
 import { blank, difficulties, normalize, tracks, sorted } from './song.mjs'
-const names = {
+export const midiParts = {
   Single: 'PART GUITAR',
   DoubleBass: 'PART BASS',
   DoubleRhythm: 'PART RHYTHM',
@@ -25,7 +25,7 @@ export function readMidi(bytes, metadata = {}) {
       .find((e) => e.type === 'trackName')
       ?.text.trim()
       .toUpperCase()
-    const part = Object.keys(names).find((k) => names[k] === name)
+    const part = Object.keys(midiParts).find((k) => midiParts[k] === name)
     const opens = events.some((e) => e.type === 'text' && /^\[?ENHANCED_OPENS\]?$/i.test(e.text))
     let tick = 0
     const pending = new Map()
@@ -118,7 +118,7 @@ export function writeMidi(song, source) {
   for (const key of edited) {
     const difficulty = difficulties.findIndex((d) => key.startsWith(d)),
       part = key.slice(difficulties[difficulty].length)
-    const c = channel(names[part])
+    const c = channel(midiParts[part])
     const identity = (n) => [n.tick, n.lane, n.len].join('/')
     const existing = new Set(original.notes[key].map(identity))
     const keep = new Set(song.notes[key].map(identity))

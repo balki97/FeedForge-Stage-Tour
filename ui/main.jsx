@@ -48,7 +48,7 @@ const messages = {
   details: 'Song details',
   stems: 'Audio stems',
   timing: 'Tempo map',
-  export: 'Export for Stage Tour',
+  export: 'Export song',
   section: 'Add section',
   help: 'Editor shortcuts',
   loop: 'Loop & copy',
@@ -319,14 +319,18 @@ function App() {
       const meta = { ...song.meta }
       if (media.length) meta.song_length = String(Math.round(media.length * 1000))
       const padded =
-        (mode === 'game' || mode === 'transfer')
-          ? await renderStreams(await studio.gameGroups(meta.delay), Math.max(0, -Number(meta.delay)))
+        (mode === 'game' || mode === 'transfer' || mode === 'hero')
+          ? await renderStreams(await studio.gameGroups(meta.delay, mode === 'hero'), Math.max(0, -Number(meta.delay)))
           : mode !== 'save' && +meta.delay < 0
             ? audio.padAudio(-meta.delay)
             : undefined
       const out = await studio.save({ ...song, meta }, mode, padded)
       if (out) {
         setModal(null)
+        if (mode === 'hero') {
+          message('Exported. Scan songs in Clone Hero or YARG. ' + out, false, true)
+          return
+        }
         setDirty(false)
         const status = mode === 'game' ? 'Installed. Find the song in the Stage Tour music library. ' : 'Saved '
         message(status + out, false, true)

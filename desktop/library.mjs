@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises'
 import yauzl from 'yauzl'
 import yazl from 'yazl'
 import { readChart, writeChart, ini, readIni } from '../core/chart.mjs'
+import { stageMidi } from '../core/stage-midi.mjs'
 import { readMidi, writeMidi } from '../core/midi.mjs'
 import { shiftChart, shiftMidi } from '../core/lead-in.mjs'
 import { exportErrors, validate } from '../core/song.mjs'
@@ -146,7 +147,7 @@ export async function openSong(file, options) {
   }
   return { source, assets }
 }
-export function bundle(song, source, assets, draft = false, padded = {}) {
+export function bundle(song, source, assets, draft = false, padded = {}, nativeMidi = false) {
   validate(song)
   const files = new Map([...assets].filter(([n]) => sound.test(n) || art.test(n)))
   const audio = [...files.keys()].filter((n) => sound.test(n))
@@ -168,8 +169,8 @@ export function bundle(song, source, assets, draft = false, padded = {}) {
     }
   }
   files.set('song.ini', Buffer.from(ini(meta)))
-  if (song.format === 'mid') {
-    const bytes = writeMidi(song, source)
+  if (nativeMidi || song.format === 'mid') {
+    const bytes = nativeMidi ? stageMidi(song, source) : writeMidi(song, source)
     files.set('notes.mid', delay > 0 ? shiftMidi(bytes, song) : bytes)
   } else {
     const chart = writeChart(
@@ -183,6 +184,55 @@ export function bundle(song, source, assets, draft = false, padded = {}) {
     throw Error('Song exceeds 512 MiB. Shorten or compress the audio before saving.')
   return files
 }
+// A single, directly scannable folder. Keep existing MIDI and .chart projects
+// in their authored format. Compiled Stage Tour tracks need a new MIDI.
+export function heroBundle(song, source, assets, rendered) {
+  const native = Boolean(source?.native)
+  const media = new Map(assets)
+  for (const name of assets.keys()) {
+    if (name.startsWith('countin.') || art.test(name)) media.delete(name)
+  }
+  const cover = [...assets].find(([name]) => art.test(name))
+  if (cover) media.set(cover[0].endsWith('.png') ? 'album.png' : 'album.jpg', cover[1])
+  for (const { slot, files } of audioGroups(assets, Number(song.meta.delay), false, true)) {
+    const audio = rendered?.streams?.[slot + '.wav']
+    if (!audio) throw Error('Decode the ' + slot + ' audio before exporting.')
+    for (const [name] of files) media.delete(name)
+    media.set(slot + '.wav', Buffer.from(audio))
+  }
+  for (const [name, bytes] of media) {
+    if (!name.startsWith('backing.')) continue
+    media.delete(name)
+    media.set(name.replace('backing.', 'song.'), bytes)
+  }
+  const meta = { ...song.meta }
+  if (native) {
+    if (difficulties.some(d => song.notes[d + 'Drums'].length)) {
+      meta.pro_drums = 'True'
+      meta.five_lane_drums = 'False'
+    }
+    // Stage Tour stores a single Groove highway, regardless of the stem name.
+    if (
+      difficulties.some((d) => song.notes[d + 'DoubleBass'].length) &&
+      !difficulties.some((d) => song.notes[d + 'DoubleRhythm'].length) &&
+      ![...media.keys()].some((n) => n.startsWith('bass.'))
+    ) {
+      for (const [name, bytes] of media) {
+        if (!name.startsWith('rhythm.')) continue
+        media.delete(name)
+        media.set(name.replace('rhythm.', 'bass.'), bytes)
+      }
+    }
+  }
+  const warnings = []
+  if (native && source.native.blocks[7].length && !source.native.voice)
+    warnings.push('The vocal part could not be converted. The vocal recording is still included if available.')
+  // Rendered streams already include any lead-in and may have been renamed above.
+  const padded = Number(meta.delay) < 0 ? Object.fromEntries(media) : undefined
+  const files = bundle({ ...song, meta }, source, media, false, padded, native)
+  return { files, warnings }
+}
+
 // STSG carries the chart, artwork and lip sync. Audio stays beside it.
 export function nativeBundle(song, source, assets, draft, padded, game = false) {
   const files = bundle(song, source, assets, draft, padded)

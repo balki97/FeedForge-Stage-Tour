@@ -1,8 +1,11 @@
-# FeedForge Stage Tour 1.0.8
+# FeedForge Stage Tour 1.0.9
 
-## Smoother custom song previews in Quick Play
+## Take your songs to Clone Hero and YARG
 
-- Custom songs fade in when you highlight them and fade out when you move on or the preview ends. Scrolling quickly cancels pending previews.
-- Quick Play restores your selected song’s cover when you return from results, even if the game unloaded the artwork. You no longer need to select another song first.
+Open a song, choose **Export → Clone Hero / YARG**, select your **Songs** folder and rescan in the game. FeedForge creates a new folder for the song and protects existing files.
 
-**After updating FeedForge**, close Stage Tour and choose **Game tools → Update game tools**. Launch the game again. Your installed songs and settings stay in place. No reconversion is needed for songs that already include cover art.
+- Convert compiled Stage Tour charts to MIDI with the available difficulties, guitar, bass, drums, vocal phrases, tempo changes and sections.
+- Bring along the audio stems and cover art. Existing MIDI and .chart projects keep their format.
+- On Windows, open **songs.pac** from your supported Stage Tour installation, choose a song and select **Open game chart and audio**. Local song projects can be exported on Windows, Linux and macOS.
+
+This is an editor update. Your installed game tools can stay in place. Only share material you have permission to distribute.

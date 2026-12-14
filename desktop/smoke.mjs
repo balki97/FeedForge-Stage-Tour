@@ -167,6 +167,28 @@ export async function run(win, capture) {
     dialog.showOpenDialog = originalPicker
     await fs.rm(destination, {recursive: true, force: true})
   }
+  async function checkHero(stock = false) {
+    const keep = stock && process.env.FEEDFORGE_TEST_HERO
+    const root = keep || await fs.mkdtemp(path.join(os.tmpdir(), 'feedforge-hero-'))
+    try {
+      dialog.showOpenDialog = async () => ({ filePaths: [root] })
+      await click('header .primary')
+      await shot('hero-export')
+      await click('[data-export=hero]')
+      for (let i = 0; i < 300 && await js('!!document.querySelector(".busy, [role=dialog]")'); i++) await wait(100)
+      const folders = await fs.readdir(root)
+      assert.equal(folders.length, 1, await js('document.body.innerText.slice(-480)'))
+      const files = await fs.readdir(path.join(root, folders[0]))
+      for (const name of ['song.ini', 'guitar.wav', 'bass.wav', 'drums.wav', stock ? 'notes.mid' : 'notes.chart'])
+        assert.ok(files.includes(name), name)
+      assert.ok(!files.some((name) => /^(feedforge|chart[.]bin|song[.]dat|countin)/.test(name)))
+      console.log('Clone Hero / YARG folder verified', files.join(', '))
+    } finally {
+      dialog.showOpenDialog = originalPicker
+      if (!keep) await fs.rm(root, { recursive: true, force: true })
+    }
+  }
+  await checkHero()
   const shareDir = await fs.mkdtemp(path.join(os.tmpdir(), 'feedforge-share-'))
   const saveDialog = dialog.showSaveDialog
   const archive = path.join(shareDir, 'Midnight Circuit.zip')
@@ -353,6 +375,7 @@ export async function run(win, capture) {
     }
     await click('[title=Pause]')
     assert.ok(heard, 'Electron did not report audible game audio')
+    await checkHero(true)
     console.log(
       'Lux Æterna opened in the editor. Four guitar levels, six stems and audible playback verified.',
     )

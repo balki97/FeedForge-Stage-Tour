@@ -15,6 +15,7 @@ import {
   art,
   title,
   bundle,
+  heroBundle,
   nativeBundle,
   gameBundle,
   saveZip,
@@ -617,11 +618,13 @@ async function save(song, mode, padded) {
     name = title(song.meta)
   const input = withTechniques(song, source)
   const { files, warnings = [] } =
-    (mode === 'game' || mode === 'transfer')
-      ? gameBundle(song, input, assets, padded)
-      : mode === 'native' || (draft && source?.native)
-        ? nativeBundle(song, input, assets, draft, padded)
-        : { files: bundle(song, input, assets, draft, padded) }
+    mode === 'hero'
+      ? heroBundle(song, input, assets, padded)
+      : mode === 'game' || mode === 'transfer'
+        ? gameBundle(song, input, assets, padded)
+        : mode === 'native' || (draft && source?.native)
+          ? nativeBundle(song, input, assets, draft, padded)
+          : { files: bundle(song, input, assets, draft, padded) }
   if (
     warnings.length &&
     (
@@ -664,11 +667,10 @@ async function save(song, mode, padded) {
       if (!loader.installed && !(await installGameSupport(loader.root))) return
       parent = loader.folder
       await fs.mkdir(parent, { recursive: true })
-    } else
-      parent = await pick('Choose the parent folder', [], {
-        properties: ['openDirectory', 'createDirectory'],
-        filters: [],
-      })
+    } else {
+      const prompt = mode === 'hero' ? 'Choose your Clone Hero or YARG Songs folder' : 'Choose the parent folder'
+      parent = await pick(prompt, [], { properties: ['openDirectory', 'createDirectory'], filters: [] })
+    }
     if (!parent) return
     if (game) {
       const draftFiles = source?.native
@@ -688,7 +690,7 @@ async function save(song, mode, padded) {
       lastOutput = output
     } else lastOutput = await exportFolder(parent, name, files)
   }
-  dirty = false
+  if (mode !== 'hero') dirty = false
   return lastOutput
 }
 app
@@ -748,7 +750,7 @@ app
     window.on('closed', updater.cancelUpdate)
     const api = {
       ...updater,
-      gameGroups: (delay) => audioGroups(assets, Number(delay)),
+      gameGroups: (delay, portable) => audioGroups(assets, Number(delay), false, portable),
       browse,
       locations,
       installGameSupport,
