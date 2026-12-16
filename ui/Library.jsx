@@ -200,7 +200,7 @@ function Diagram({ item, back, recordingUrl }) {
     </div>
   )
 }
-function GameSong({ item, begin, update, study, recordingUrl, wine, setWine }) {
+function GameSong({ item, begin, update, study, recordingUrl, nativeReader, readerIssue, wine, setWine }) {
   const [preview, setPreview] = useState(),
     [busy, setBusy] = useState(false),
     [err, error] = useState('')
@@ -229,12 +229,14 @@ function GameSong({ item, begin, update, study, recordingUrl, wine, setWine }) {
     <>
       <p>
         {!window.studio.stockPlatform
-          ? 'To open a built-in chart and audio, use FeedForge on Windows or Linux x64 with the Windows game files.'
+          ? 'To open a built-in chart and audio, use FeedForge on Windows or Linux x64.'
           : !item.stock
-            ? 'Select the Windows game folder containing StageTour.exe and StageTour_Data. A standalone songs.pac only lists songs.'
-            : wine === ''
-              ? 'Install Wine or choose wine or wine64 from your Proton runner’s files/bin folder.'
-              : 'Open the installed chart and audio stems. Your edits save to a separate project.'}
+            ? readerIssue || 'Select the full game folder with StageTour_Data and its game libraries. A standalone songs.pac only lists songs.'
+            : nativeReader
+              ? 'Native Linux · Uses the installed game libraries. Your edits save to a separate project.'
+              : wine === ''
+                ? 'Install Wine or choose wine or wine64 from your Proton runner’s files/bin folder.'
+                : 'Open the installed chart and audio stems. Your edits save to a separate project.'}
       </p>
       {wine !== undefined && (
         <button
@@ -528,6 +530,8 @@ export function Library({ begin, initial }) {
               ) : (
                 <GameSong
                   item={item}
+                  nativeReader={data.nativeReader}
+                  readerIssue={data.readerIssue}
                   wine={data.wine}
                   setWine={(wine) => setData((prev) => ({ ...prev, wine }))}
                   begin={begin}

@@ -336,7 +336,10 @@ export async function run(win, capture) {
     await js(
       "Array.from(document.querySelectorAll('.catalogList button')).find(b=>b.textContent.includes('Lux') && b.textContent.includes('Metallica')).click()",
     )
-    if (process.platform === 'linux') {
+    if (process.platform === 'linux' && (await js('document.querySelector(".catalogDetail").innerText.includes("Native Linux")'))) {
+      assert.ok(await js('!!document.querySelector(".stockOpen:not(:disabled)") && !document.querySelector(".runner")'))
+      console.log('Native Linux reader selected without Wine.')
+    } else if (process.platform === 'linux') {
       if (process.env.FEEDFORGE_TEST_WINE) {
         dialog.showOpenDialog = async () => ({ filePaths: [process.env.FEEDFORGE_TEST_WINE] })
         try {

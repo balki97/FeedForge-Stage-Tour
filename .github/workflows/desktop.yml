@@ -49,6 +49,10 @@ jobs:
           FEEDFORGE_CAPTURE_GUIDE="$RUNNER_TEMP/bottle" "$mount/FeedForge Stage Tour.app/Contents/MacOS/FeedForge Stage Tour" --smoke
       - if: runner.os == 'Linux'
         run: |
+          test -x release/linux-unpacked/resources/StockReader
+          test -s release/linux-unpacked/resources/StockReader.exe
+          reader_output=$(release/linux-unpacked/resources/StockReader 2>&1 || true)
+          grep -Fq 'Expected game data directory' <<< "$reader_output"
           chmod +x release/*.AppImage
           xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 release/*.AppImage --smoke
           xvfb-run -a env FEEDFORGE_CAPTURE_GUIDE="$RUNNER_TEMP/native" APPIMAGE_EXTRACT_AND_RUN=1 release/*.AppImage --smoke

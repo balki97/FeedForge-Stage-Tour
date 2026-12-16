@@ -31,6 +31,7 @@ import { liveMix, mixFields, pluginActive } from './instrument-mix.mjs'
 import { readGameOptions, saveGameOptions } from './game-options.mjs'
 import { setupHost, hostStatus, installPlugin, pluginFile } from './game-setup.mjs'
 import { audioGroups } from '../core/game-media.mjs'
+import { inspectLinuxGame } from './stock-linux.mjs'
 import { openStock } from './stock.mjs'
 import { findWine, wineExecutable, wineLabel, windowsData } from './stock-wine.mjs'
 import { migratePreferences } from './preferences.mjs'
@@ -421,6 +422,22 @@ async function recording(index) {
   return localRecording((await links.read()).get(entry.id)?.recording)
 }
 let library, pendingChart
+const trustedReaders = new Set()
+async function approveNative(files, digest) {
+  if (trustedReaders.has(digest)) return true
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'warning',
+    title: 'Native Stage Tour reader',
+    message: 'Use these Linux game libraries to open built-in songs?',
+    detail: 'Only continue if you trust this game installation. FeedForge runs these libraries in a separate process and cannot verify their publisher.\n\n' + files.join('\n'),
+    buttons: ['Use for this session', 'Cancel'],
+    cancelId: 1,
+    defaultId: 1,
+  })
+  if (response !== 0) return false
+  trustedReaders.add(digest)
+  return true
+}
 const winePreference = path.join(app.getPath('userData'), 'wine-reader.json')
 
 async function chooseWine() {
@@ -473,7 +490,8 @@ async function loadLibrary(selected, remember) {
   const result = await catalogAt(selected)
   if (!smoke && remember) await fs.writeFile(librarySettings, JSON.stringify({ path: selected }))
   if (process.platform === 'linux' && result.root && result.packageInfo) {
-    result.windowsData = await windowsData(path.join(result.root, 'StageTour_Data'))
+    result.linuxGame = await inspectLinuxGame(result.root)
+    result.windowsData = !result.linuxGame?.libraries && await windowsData(path.join(result.root, 'StageTour_Data'))
     if (result.windowsData) {
       const savedRunner = await fs.readFile(winePreference, 'utf8').then(JSON.parse).catch(() => null)
       result.runner = (await wineExecutable(savedRunner)) ? savedRunner : await findWine()
@@ -483,6 +501,8 @@ async function loadLibrary(selected, remember) {
   const saved = await links.read()
   return {
     label: result.label,
+    nativeReader: !!result.linuxGame?.libraries,
+    readerIssue: result.windowsData ? undefined : result.linuxGame?.issue,
     wine: result.windowsData ? wineLabel(result.runner) : undefined,
     version: result.version,
     packageInfo: result.packageInfo,
@@ -491,7 +511,7 @@ async function loadLibrary(selected, remember) {
       ...entry,
       index,
       editable: !!file,
-      stock: !!result.root && !!entry.sections && result.windowsData !== false,
+      stock: !!result.root && !!entry.sections && (result.windowsData !== false || !!result.linuxGame?.libraries),
       links: file ? {} : describeLinks(saved.get(entry.id)),
     })),
   }
@@ -506,10 +526,14 @@ async function begin(kind) {
     const folder = app.isPackaged
       ? process.resourcesPath
       : path.join(here, '..', 'dist-native', process.platform === 'linux' ? 'linux' : '')
-    const result = await openStock(entry, library?.root, path.join(folder, 'StockReader.exe'), {
+    const executable = library?.linuxGame?.libraries ? 'StockReader' : 'StockReader.exe'
+    const result = await openStock(entry, library?.root, path.join(folder, executable), {
+      native: library?.linuxGame?.libraries,
+      approve: approveNative,
       runner: library?.runner,
       prefix: path.join(app.getPath('userData'), 'reader-prefix'),
     })
+    if (!result) return
     source = result.source
     assets = result.assets
     song = source.song

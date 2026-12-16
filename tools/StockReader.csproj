@@ -11,6 +11,9 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DebugType>none</DebugType>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
+    <DefineConstants>$(DefineConstants);NATIVE_LINUX</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="StockReader.cs" />
   </ItemGroup>

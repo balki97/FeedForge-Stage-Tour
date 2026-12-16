@@ -1,4 +1,4 @@
-// Windows x64, .NET Framework or standalone under Wine. Uses the owner's matching Stage Tour installation.
+// Windows x64, Wine or native Linux x64. Uses the owner's matching Stage Tour installation.
 // All paths inside the installation are fixed. Files are held read-only throughout.
 using System;
 using System.IO;
@@ -43,17 +43,73 @@ internal static class StockReader {
         try { using(var hash=SHA256.Create()) Require(BitConverter.ToString(hash.ComputeHash(f)).Replace("-","")==wanted,"Unsupported game file: "+Path.GetFileName(path)+".");f.Position=0; return f; }
         catch { f.Dispose(); throw; }
     }
-    // Compiled Unity TextAsset byte ranges in the fingerprinted resources.assets build.
-    // They contain no payloads. The lookup checks the resource digest from the song record.
-    static readonly int[] Resources = { 16117096, 5, 16117128, 3300, 16120456, 1878, 16122356, 4615, 16127000, 416468, 16543508, 23, 16543560, 280705, 16824296, 212934, 17037252, 8638955, 25676228, 35392, 25711648, 5441, 25717128, 37870, 25755032, 350657, 26105720, 10237289, 36343044, 10204, 36353272, 8638955, 44992264, 330780, 45323076, 2239272, 47562372, 221854, 47784264, 447895, 48232184, 27742, 48259956, 447895, 48707876, 217130, 48925028, 548743, 49473796, 17247, 49491080, 28331, 49519444, 171001, 49690468, 10807, 49701304, 8807, 49710132, 548743, 50258900, 7569, 50266500, 27742, 50294280, 216778, 50511096, 447895, 50959016, 10933, 50969972, 32435, 51002436, 13248, 51015720, 27742, 51043496, 144889, 51188424, 11135, 51199600, 11690, 51211312, 24, 51211364, 11635, 51223028, 28331, 51251380, 41887, 51293300, 10467, 51303796, 10713, 51314532, 548743, 51863304, 9500, 51872840, 39254, 51912124, 4492, 51916644, 217130, 52133796, 28331, 52162152, 24784, 52186976, 4923, 52191924, 17766, 52209716, 365393, 52575144, 634367, 53209544, 9106, 53218696, 95, 53218824, 35471, 53254328, 11913, 53266276, 8851, 53275160, 28314, 53303508, 21637, 53325176, 55083, 53380292, 216778, 53597096, 9049, 53606180, 4470, 53610700, 269, 53610996, 60256, 53671288, 5112 };
+    // Unity serialized file v22, little endian, stripped type tree. Read
+    // TextAsset objects by type, since offsets change between platform builds.
     static byte[] Resource(FileStream f, byte[] selector) {
-        var r=new BinaryReader(f);
-        using(var md=MD5.Create()) for(int i=0;i<Resources.Length;i+=2) {
-            f.Position=Resources[i]; var bytes=Take(r,Resources[i+1]);
-            if(md.ComputeHash(bytes).SequenceEqual(selector)) return bytes;
+        var r = new BinaryReader(f);
+        byte[] header = Take(r, 48);
+        Require(header[8] == 0 && header[9] == 0 && header[10] == 0 &&
+                header[11] == 22 && header[16] == 0, "Unsupported Unity resources format.");
+        long dataStart = 0;
+        for (int i = 32; i < 40; i++) dataStart = (dataStart << 8) | header[i];
+        Require(dataStart >= 64 && dataStart <= f.Length, "Invalid resource directory.");
+        while (r.ReadByte() != 0) Require(f.Position < 128, "Invalid Unity version.");
+        r.ReadInt32(); // target platform
+        Require(r.ReadByte() == 0, "Unsupported Unity resource type tree.");
+        int typeCount = r.ReadInt32();
+        Require(typeCount > 0 && typeCount <= 4096, "Invalid resource types.");
+        var types = new int[typeCount];
+        for (int i = 0; i < typeCount; i++) {
+            types[i] = r.ReadInt32();
+            // Stripped flag, script index, optional script ID, type hash.
+            f.Position += types[i] == 114 ? 35 : 19;
+        }
+        int count = r.ReadInt32();
+        f.Position = (f.Position + 3) & ~3L;
+        Require(count > 0 && count <= 1000000 && f.Position + 24L * count <= dataStart,
+                "Invalid resource object table.");
+        long total = 0;
+        using (var md = MD5.Create()) for (int i = 0; i < count; i++) {
+            r.ReadInt64(); // object ID
+            long relative = r.ReadInt64();
+            uint size = r.ReadUInt32();
+            int type = r.ReadInt32();
+            Require(type >= 0 && type < typeCount, "Invalid resource object type.");
+            if (types[type] != 49) continue;
+            Require(relative >= 0 && relative <= f.Length - dataStart - size && size >= 8,
+                    "Invalid text asset range.");
+            long next = f.Position;
+            long start = dataStart + relative;
+            f.Position = start;
+            int name = r.ReadInt32();
+            Require(name >= 0 && name <= 65536, "Invalid text asset name.");
+            f.Position += (name + 3) & ~3;
+            int length = r.ReadInt32();
+            Require(length >= 0 && f.Position + length <= start + size, "Invalid text asset size.");
+            if (length <= 16 * MiB) {
+                total += length;
+                Require(total <= 256 * MiB, "Too much text asset data.");
+                var bytes = Take(r, length);
+                if (md.ComputeHash(bytes).SequenceEqual(selector)) return bytes;
+            }
+            f.Position = next;
         }
         throw new InvalidDataException("The song's Unity resource was not found.");
     }
+#if NATIVE_LINUX
+    // Only the libraries selected and approved in the desktop process
+    // are copied to this private directory. Never search the game for code.
+    static void BindLinux(string dir) {
+        IntPtr reader = NativeLibrary.Load(Path.Combine(dir, "libAssetLoading.so"));
+        IntPtr audio = IntPtr.Zero;
+        NativeLibrary.SetDllImportResolver(typeof(StockReader).Assembly, (name, assembly, search) => {
+            if (name == Reader) return reader;
+            if (name != Fmod) throw new DllNotFoundException(name);
+            if (audio == IntPtr.Zero) audio = NativeLibrary.Load(Path.Combine(dir, "libfmod.so"));
+            return audio;
+        });
+    }
+#endif
     static void StoreChart(IntPtr file, long pos, int stored, byte[] salt, byte[] idHash, byte[] asset, string dest) {
         byte cancel=0; int len;
         var pointer=DecryptFresh(file,pos,stored,out len,salt,idHash,idHash,asset,asset.Length,Magic,Version,ref cancel);
@@ -117,12 +173,18 @@ internal static class StockReader {
             Require(args.Length==3,"Expected game data directory, song ID and empty output directory.");
             string data=Path.GetFullPath(args[0]), id=args[1],dir=Path.GetFullPath(args[2]);
             Require(Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any(),"Output directory must be empty.");
-            string dll=Path.Combine(data,"Plugins","x86_64",Reader),fmod=Path.Combine(data,"Plugins","x86_64",Fmod),pac=Path.Combine(data,"StreamingAssets","songs.pac");
+            string pac=Path.Combine(data,"StreamingAssets","songs.pac");
+#if NATIVE_LINUX
+            using (var assets = File.OpenRead(Path.Combine(data, "resources.assets")))
+            using (var pkg = File.OpenRead(pac)) {
+#else
+            string dll=Path.Combine(data,"Plugins","x86_64",Reader),fmod=Path.Combine(data,"Plugins","x86_64",Fmod);
             using(var reader=Verified(dll,"6EB71E4E42A419768D81BC1F44D7A8691B6E14AD4731FDCB11551E92C286424B"))
             using(var decoder=Verified(fmod,"F1B6D9A536759CC14481D47885A4901F447412AD7A3D2ADE2FCD9CB6F2085F70"))
             using(var assets=Verified(Path.Combine(data,"resources.assets"),"1AAEFE9C6446CD225451B44D1D008F92934F53842CDC27C95F6C588A9E56D145"))
             using(var pkg=Verified(pac,"3B2BC286445C928536A4CD5954E01DEAF2519367D57EBCE77067FF945CD89CC2")){
                 Require(LoadLibraryEx(dll,IntPtr.Zero,0x800)!=IntPtr.Zero && LoadLibraryEx(fmod,IntPtr.Zero,0x800)!=IntPtr.Zero,"Game reader unavailable.");
+#endif
                 var r=new BinaryReader(pkg);Require(r.ReadInt32()==Magic && r.ReadInt32()==Version,"Unsupported package.");
                 pkg.Position=40;pkg.Position=44L+r.ReadUInt32();int count=r.ReadInt32();Require(count>0 && count<=4096,"Invalid directory size.");
                 for(int j=0;j<count;j++){
@@ -130,6 +192,9 @@ internal static class StockReader {
                     if(name!=id)continue;
                     Require(chart>=0 && nc>0 && nc<=64*MiB && audio>=chart+nc && na>0 && na<=256*MiB && audio+na<=pkg.Length,"Invalid song ranges.");
                     var asset=Resource(assets,selector);byte[] idHash;using(var md=MD5.Create())idHash=md.ComputeHash(Encoding.ASCII.GetBytes(id+Version.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+#if NATIVE_LINUX
+                    BindLinux(Path.GetDirectoryName(dir));
+#endif
                     var file=OpenPackageFile(Utf8(pac)); Require(file!=IntPtr.Zero,"Could not open package.");
                     try{StoreChart(file,chart,nc,chartSalt,idHash,asset,Path.Combine(dir,"song.dat"));
                         string bank=Path.Combine(dir,"audio.fsb");

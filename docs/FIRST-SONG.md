@@ -61,7 +61,7 @@ For Xbox and PlayStation controllers, match **Gamepad · Default** or **Gamepad 
 
 ## Play in Clone Hero or YARG
 
-1. Open a project, a song ZIP or a Stage Tour chart with its recordings. For built-in songs on Windows or Linux x64, choose **Library**, select the Windows game folder, pick a song and click **Open game chart and audio**.
+1. Open a project, a song ZIP or a Stage Tour chart with its recordings. For built-in songs, choose **Library**, select your Stage Tour installation, pick a song and click **Open game chart and audio**.
 2. Check the title, artist and audio, then choose **Export → Clone Hero / YARG**.
 3. Select the **Songs** directory that your game scans. FeedForge creates one new folder named for the artist and song. It leaves existing folders alone.
 4. Scan for songs in Clone Hero or YARG and search for the title.
@@ -70,9 +70,15 @@ Compiled Stage Tour charts become MIDI. Groove maps to bass. The export includes
 
 The conversion runs locally. Only share songs and recordings you have permission to distribute.
 
+### Native Linux installations
+
+In **Library**, choose the directory containing `StageTour` and `StageTour_Data`. Look for **Native Linux** in the song details. The reader needs the installation’s x64 AssetLoading and FMOD libraries. Only approve libraries from a game installation you trust. FeedForge asks again after restarting or if either library changes.
+
+A standalone copy of `songs.pac` only provides the song list. If the libraries are missing, check the installation in Steam. Native game compatibility still needs confirmation on a retail Linux installation.
+
 ### Built-in songs on Linux with Faugus or Proton
 
-Use the Linux AppImage. Select the Windows game directory containing `StageTour.exe` and `StageTour_Data`. A copied `songs.pac` or the native Linux game alone can show the song list but lacks the required Windows libraries.
+Use the Linux AppImage. Select the Windows game directory containing `StageTour.exe` and `StageTour_Data`. This path uses the Windows game libraries through Wine.
 
 FeedForge looks for Wine and installed Proton runners. To switch runners, click **Change runner** in the song details. If none was found, click **Choose Wine runner** and select `wine` or `wine64` under your trusted Proton installation’s `files/bin` directory. Faugus usually installs runners under `~/.local/share/Steam/compatibilitytools.d/`. Press **Ctrl+H** in the file picker to see hidden folders.
 
