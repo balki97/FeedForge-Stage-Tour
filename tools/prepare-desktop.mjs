@@ -6,3 +6,9 @@ execFileSync(process.execPath, [path.join(path.dirname(require.resolve('electron
 if (process.platform === 'win32' && process.arch === 'x64') {
   execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/build-stock.ps1'], { stdio: 'inherit' })
 }
+if (process.platform === 'linux' && process.arch === 'x64') {
+  // A standalone Windows reader runs under Wine without requiring Wine Mono.
+  execFileSync('dotnet', ['publish', 'tools/StockReader.csproj', '-c', 'Release', '-o', 'dist-native/linux'], {
+    stdio: 'inherit',
+  })
+}

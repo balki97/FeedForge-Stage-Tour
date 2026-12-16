@@ -336,12 +336,27 @@ export async function run(win, capture) {
     await js(
       "Array.from(document.querySelectorAll('.catalogList button')).find(b=>b.textContent.includes('Lux') && b.textContent.includes('Metallica')).click()",
     )
+    if (process.platform === 'linux') {
+      if (process.env.FEEDFORGE_TEST_WINE) {
+        dialog.showOpenDialog = async () => ({ filePaths: [process.env.FEEDFORGE_TEST_WINE] })
+        try {
+          await click('.catalogDetail .runner')
+          for (let i = 0; i < 100 && await js('document.querySelector(".runner").disabled'); i++) await wait(50)
+          assert.ok(!await js('document.querySelector(".catalogDetail [role=alert]") !== null'))
+        } finally {
+          dialog.showOpenDialog = originalPicker
+        }
+      }
+      assert.ok(await js('!!document.querySelector(".stockOpen:not(:disabled)")'), await js('document.body.innerText.slice(-600)'))
+      assert.ok(await js('document.body.innerText.includes("Change runner")'))
+      console.log(await js('document.querySelector(".catalogDetail .runner").innerText'))
+    }
     await click('.stockOpen')
     if (await js('document.querySelector("[role=dialog]")?.ariaLabel === "Unsaved changes"'))
       await click('[role=dialog] footer .outline')
     for (
       let i = 0;
-      i < 900 &&
+      i < 1800 &&
       !(await js(
         "document.querySelector('[title=\"Solo vocals\"]') && !document.querySelector('.busy') && document.querySelector('[data-level=Expert]')?.title.includes('1,528')",
       ));

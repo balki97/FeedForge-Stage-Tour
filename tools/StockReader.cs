@@ -1,4 +1,4 @@
-// Windows x64, .NET Framework. Uses the owner's matching Stage Tour installation.
+// Windows x64, .NET Framework or standalone under Wine. Uses the owner's matching Stage Tour installation.
 // All paths inside the installation are fixed. Files are held read-only throughout.
 using System;
 using System.IO;

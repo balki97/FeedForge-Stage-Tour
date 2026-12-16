@@ -15,3 +15,5 @@ __pycache__/
 .env.*
 .github/checks/guitar/bin/
 .github/checks/guitar/obj/
+tools/obj/
+tools/bin/

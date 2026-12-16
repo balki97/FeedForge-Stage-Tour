@@ -61,7 +61,7 @@ For Xbox and PlayStation controllers, match **Gamepad · Default** or **Gamepad 
 
 ## Play in Clone Hero or YARG
 
-1. Open a project, a song ZIP or a Stage Tour chart with its recordings. On Windows, you can also open `songs.pac` from the original Stage Tour installation, pick a song and click **Open game chart and audio**.
+1. Open a project, a song ZIP or a Stage Tour chart with its recordings. For built-in songs on Windows or Linux x64, choose **Library**, select the Windows game folder, pick a song and click **Open game chart and audio**.
 2. Check the title, artist and audio, then choose **Export → Clone Hero / YARG**.
 3. Select the **Songs** directory that your game scans. FeedForge creates one new folder named for the artist and song. It leaves existing folders alone.
 4. Scan for songs in Clone Hero or YARG and search for the title.
@@ -69,6 +69,14 @@ For Xbox and PlayStation controllers, match **Gamepad · Default** or **Gamepad 
 Compiled Stage Tour charts become MIDI. Groove maps to bass. The export includes available difficulties, audio stems and cover art. The separate count-in and Stage Tour stage effects stay behind. Vocal gameplay depends on the destination game. Existing MIDI and .chart projects keep their format.
 
 The conversion runs locally. Only share songs and recordings you have permission to distribute.
+
+### Built-in songs on Linux with Faugus or Proton
+
+Use the Linux AppImage. Select the Windows game directory containing `StageTour.exe` and `StageTour_Data`. A copied `songs.pac` or the native Linux game alone can show the song list but lacks the required Windows libraries.
+
+FeedForge looks for Wine and installed Proton runners. To switch runners, click **Change runner** in the song details. If none was found, click **Choose Wine runner** and select `wine` or `wine64` under your trusted Proton installation’s `files/bin` directory. Faugus usually installs runners under `~/.local/share/Steam/compatibilitytools.d/`. Press **Ctrl+H** in the file picker to see hidden folders.
+
+The first song can take longer while FeedForge creates its own Wine prefix. Your game's prefix and installed mods stay untouched.
 
 ## Share your chart
 

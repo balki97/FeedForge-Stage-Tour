@@ -10,6 +10,7 @@ const channels = [
   'reveal',
   'external',
   'browse',
+  'chooseWine',
   'locations',
   'installGameSupport',
   'copyLaunchOption',
@@ -37,7 +38,7 @@ const channels = [
 contextBridge.exposeInMainWorld('studio', {
   ...Object.fromEntries(channels.map((name) => [name, (...args) => ipcRenderer.invoke(name, ...args)])),
   gamePlatform: ['win32', 'darwin', 'linux'].includes(process.platform),
-  stockPlatform: process.platform === 'win32' && process.arch === 'x64',
+  stockPlatform: ['win32', 'linux'].includes(process.platform) && process.arch === 'x64',
   platform: process.platform,
   dirty: () => ipcRenderer.send('dirty'),
   onDownloadedSongs: (fn) => {

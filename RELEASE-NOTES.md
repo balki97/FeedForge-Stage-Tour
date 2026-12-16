@@ -1,11 +1,11 @@
-# FeedForge Stage Tour 1.0.9
+# FeedForge Stage Tour 1.0.10
 
-## Take your songs to Clone Hero and YARG
+## Open built-in Stage Tour songs on Linux
 
-Open a song, choose **Export → Clone Hero / YARG**, select your **Songs** folder and rescan in the game. FeedForge creates a new folder for the song and protects existing files.
+Linux x64 players can now open the charts and audio from a supported Windows copy of Stage Tour, including games played through Faugus or Proton.
 
-- Convert compiled Stage Tour charts to MIDI with the available difficulties, guitar, bass, drums, vocal phrases, tempo changes and sections.
-- Bring along the audio stems and cover art. Existing MIDI and .chart projects keep their format.
-- On Windows, open **songs.pac** from your supported Stage Tour installation, choose a song and select **Open game chart and audio**. Local song projects can be exported on Windows, Linux and macOS.
+1. In **Library**, select the game folder containing **StageTour.exe** and **StageTour_Data**.
+2. Pick a song and click **Open game chart and audio**. FeedForge looks for Wine or a Proton runner. If needed, click **Choose Wine runner** and select **wine** or **wine64** from your runner’s **files/bin** folder.
+3. Choose **Export → Clone Hero / YARG**, select your Songs folder and rescan in the game.
 
-This is an editor update. Your installed game tools can stay in place. Only share material you have permission to distribute.
+The reader uses a separate Wine prefix. The native Linux game files alone only support browsing the built-in song list. No game tools update is needed.

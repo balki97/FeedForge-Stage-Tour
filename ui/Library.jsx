@@ -200,7 +200,7 @@ function Diagram({ item, back, recordingUrl }) {
     </div>
   )
 }
-function GameSong({ item, begin, update, study, recordingUrl }) {
+function GameSong({ item, begin, update, study, recordingUrl, wine, setWine }) {
   const [preview, setPreview] = useState(),
     [busy, setBusy] = useState(false),
     [err, error] = useState('')
@@ -228,12 +228,28 @@ function GameSong({ item, begin, update, study, recordingUrl }) {
   return (
     <>
       <p>
-        {!window.studio.stockPlatform ? 'Game chart and audio extraction requires the supported Windows installation. You can link local recordings and charts here.' : item.stock
-          ? 'Open the installed chart and audio stems. Your edits save to a separate project.'
-          : 'Open songs.pac from its original game folder to read the chart and audio. You can also link local files.'}
+        {!window.studio.stockPlatform
+          ? 'To open a built-in chart and audio, use FeedForge on Windows or Linux x64 with the Windows game files.'
+          : !item.stock
+            ? 'Select the Windows game folder containing StageTour.exe and StageTour_Data. A standalone songs.pac only lists songs.'
+            : wine === ''
+              ? 'Install Wine or choose wine or wine64 from your Proton runner’s files/bin folder.'
+              : 'Open the installed chart and audio stems. Your edits save to a separate project.'}
       </p>
+      {wine !== undefined && (
+        <button
+          className="outline wide runner"
+          disabled={busy}
+          onClick={() => action(async () => {
+            const selected = await studio.chooseWine()
+            if (selected) setWine(selected)
+          })}
+        >
+          {wine ? 'Change runner · ' + wine : 'Choose Wine runner'}
+        </button>
+      )}
       {window.studio.stockPlatform && item.stock && (
-        <button className="primary wide stockOpen" onClick={() => begin({ stock: item.index })}>
+        <button className="primary wide stockOpen" disabled={busy || wine === ''} onClick={() => begin({ stock: item.index })}>
           <FileMusic /> Open game chart and audio
         </button>
       )}
@@ -453,7 +469,7 @@ export function Library({ begin, initial }) {
                   className={item === s ? 'on' : ''}
                   onClick={() => setSelected(s.index)}
                   onDoubleClick={() =>
-                    s.editable ? begin({ index: s.index }) : window.studio.stockPlatform && s.stock && begin({ stock: s.index })
+                    s.editable ? begin({ index: s.index }) : window.studio.stockPlatform && s.stock && data.wine !== '' && begin({ stock: s.index })
                   }
                 >
                   {s.editable ? <FileMusic /> : <Disc3 />}
@@ -512,6 +528,8 @@ export function Library({ begin, initial }) {
               ) : (
                 <GameSong
                   item={item}
+                  wine={data.wine}
+                  setWine={(wine) => setData((prev) => ({ ...prev, wine }))}
                   begin={begin}
                   recordingUrl={recordingUrl}
                   study={() => show(item)}

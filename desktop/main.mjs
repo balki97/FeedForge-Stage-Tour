@@ -1,3 +1,4 @@
+import os from 'node:os'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import path from 'node:path'
 import { execFile, spawn } from 'node:child_process'
@@ -31,6 +32,7 @@ import { readGameOptions, saveGameOptions } from './game-options.mjs'
 import { setupHost, hostStatus, installPlugin, pluginFile } from './game-setup.mjs'
 import { audioGroups } from '../core/game-media.mjs'
 import { openStock } from './stock.mjs'
+import { findWine, wineExecutable, wineLabel, windowsData } from './stock-wine.mjs'
 import { migratePreferences } from './preferences.mjs'
 import { createUpdater } from './updates.mjs'
 import { SongLinks, describeLinks, linkedSong, localRecording, preview } from './recordings.mjs'
@@ -419,6 +421,21 @@ async function recording(index) {
   return localRecording((await links.read()).get(entry.id)?.recording)
 }
 let library, pendingChart
+const winePreference = path.join(app.getPath('userData'), 'wine-reader.json')
+
+async function chooseWine() {
+  if (process.platform !== 'linux' || !library?.windowsData) return
+  const file = await pick('Select wine or wine64 from a trusted Wine or Proton installation', [], {
+    filters: [],
+    defaultPath: library.runner || path.join(os.homedir(), '.local/share/Steam/compatibilitytools.d'),
+  })
+  if (!file) return
+  if (!(await wineExecutable(file))) throw Error('Choose the executable named wine or wine64 in the bin folder.')
+  await fs.writeFile(winePreference, JSON.stringify(file))
+  library.runner = file
+  return wineLabel(file)
+}
+
 const chartExtensions = [
   'ffstage',
   'ini',
@@ -455,10 +472,18 @@ async function loadLibrary(selected, remember) {
   if (!selected) return null
   const result = await catalogAt(selected)
   if (!smoke && remember) await fs.writeFile(librarySettings, JSON.stringify({ path: selected }))
+  if (process.platform === 'linux' && result.root && result.packageInfo) {
+    result.windowsData = await windowsData(path.join(result.root, 'StageTour_Data'))
+    if (result.windowsData) {
+      const savedRunner = await fs.readFile(winePreference, 'utf8').then(JSON.parse).catch(() => null)
+      result.runner = (await wineExecutable(savedRunner)) ? savedRunner : await findWine()
+    }
+  }
   library = result
   const saved = await links.read()
   return {
     label: result.label,
+    wine: result.windowsData ? wineLabel(result.runner) : undefined,
     version: result.version,
     packageInfo: result.packageInfo,
     ...(await locations()),
@@ -466,7 +491,7 @@ async function loadLibrary(selected, remember) {
       ...entry,
       index,
       editable: !!file,
-      stock: !!result.root && !!entry.sections,
+      stock: !!result.root && !!entry.sections && result.windowsData !== false,
       links: file ? {} : describeLinks(saved.get(entry.id)),
     })),
   }
@@ -478,10 +503,13 @@ async function begin(kind) {
   if (kind === 'startup') kind = downloadedSongs.length ? 'download' : 'demo'
   if (Number.isInteger(kind?.stock)) {
     const entry = library?.entries[kind.stock]
-    const binary = app.isPackaged
-      ? path.join(process.resourcesPath, 'StockReader.exe')
-      : path.join(here, '..', 'dist-native', 'StockReader.exe')
-    const result = await openStock(entry, library?.root, binary)
+    const folder = app.isPackaged
+      ? process.resourcesPath
+      : path.join(here, '..', 'dist-native', process.platform === 'linux' ? 'linux' : '')
+    const result = await openStock(entry, library?.root, path.join(folder, 'StockReader.exe'), {
+      runner: library?.runner,
+      prefix: path.join(app.getPath('userData'), 'reader-prefix'),
+    })
     source = result.source
     assets = result.assets
     song = source.song
@@ -752,6 +780,7 @@ app
       ...updater,
       gameGroups: (delay, portable) => audioGroups(assets, Number(delay), false, portable),
       browse,
+      chooseWine,
       locations,
       installGameSupport,
       copyLaunchOption,
